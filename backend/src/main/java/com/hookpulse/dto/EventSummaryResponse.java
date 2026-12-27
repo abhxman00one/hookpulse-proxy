@@ -16,6 +16,8 @@ public record EventSummaryResponse(
         Integer lastHttpStatus,
         Long lastLatencyMs,
         Instant nextRetryAt,
+        Boolean signatureValid,
+        String signatureProvider,
         Instant createdAt,
         Instant updatedAt
 ) {

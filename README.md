@@ -14,6 +14,7 @@ HookPulse accepts incoming webhooks immediately with `200 OK` (so providers like
 - **Exponential backoff retries:** Automatically schedules failed deliveries (`30s -> 2m -> 10m -> 30m -> 1h`) and moves exhausted events to `DEAD_LETTER`.
 - **1-click replay:** Re-send any webhook immediately via the dashboard or `POST /api/events/{id}/replay`.
 - **Dark-mode dashboard:** Live 5s auto-refresh, KPI summary, route/status filters, copyable ingest URLs, JSON inspector drawer, and attempt timeline.
+- **HMAC signature verification:** When a route has a `signingSecret`, HookPulse verifies incoming signatures using constant-time HMAC-SHA256 for **Stripe** (`Stripe-Signature`), **Razorpay** (`X-Razorpay-Signature`), **GitHub** (`X-Hub-Signature-256`), **Wise** (`X-Wise-Signature`), and generic headers (`X-Signature-SHA256` / `X-HookPulse-Signature`). Invalid signatures are saved with `SIG FAIL` (`DEAD_LETTER`) and rejected with `401 Unauthorized` without forwarding.
 - **OpenAPI / Swagger UI:** Interactive API docs at `/swagger-ui.html`.
 
 ---
@@ -205,11 +206,9 @@ This MVP is intended for local and internal use. Before exposing it publicly, re
 
 ## Roadmap
 
-- HMAC signature verification (Stripe / Razorpay / Wise / GitHub)
 - API key / OIDC authentication for dashboard and management APIs
 - Multi-instance safe retry locking (`FOR UPDATE SKIP LOCKED` or ShedLock)
 - SSRF guardrails for outbound target URLs
-- Dockerfile for containerized backend deployment
 
 ## Contributing
 

@@ -27,6 +27,7 @@ public class IngestService {
     private final WebhookRouteRepository routeRepository;
     private final WebhookEventRepository eventRepository;
     private final DeliveryService deliveryService;
+    private final SignatureService signatureService;
 
     @Transactional
     public IngestResponse ingest(String routeKey, String rawPayload, HttpServletRequest request) {
@@ -34,17 +35,30 @@ public class IngestService {
                 .orElseThrow(() -> new ResourceNotFoundException("Active route not found for key: " + routeKey));
 
         Map<String, String> headers = extractHeaders(request);
+        String payload = rawPayload == null ? "" : rawPayload;
+
+        SignatureService.VerificationResult verification =
+                signatureService.verify(route.getSigningSecret(), payload, headers);
+
+        boolean signatureFailed = verification.required() && !verification.valid();
+        EventStatus initialStatus = signatureFailed ? EventStatus.DEAD_LETTER : EventStatus.PENDING;
 
         WebhookEvent event = WebhookEvent.builder()
                 .route(route)
                 .headers(headers)
-                .rawPayload(rawPayload == null ? "" : rawPayload)
-                .status(EventStatus.PENDING)
+                .rawPayload(payload)
+                .status(initialStatus)
                 .attemptCount(0)
+                .signatureValid(verification.required() ? verification.valid() : null)
+                .signatureProvider(verification.provider())
                 .build();
 
         WebhookEvent saved = eventRepository.save(event);
         UUID eventId = saved.getId();
+
+        if (signatureFailed) {
+            return new IngestResponse(eventId, route.getRouteKey(), initialStatus.name(), false, verification.reason());
+        }
 
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -57,7 +71,8 @@ public class IngestService {
             deliveryService.deliverAsync(eventId);
         }
 
-        return new IngestResponse(eventId, route.getRouteKey(), EventStatus.PENDING.name());
+        Boolean sigValid = verification.required() ? Boolean.TRUE : null;
+        return new IngestResponse(eventId, route.getRouteKey(), EventStatus.PENDING.name(), sigValid, null);
     }
 
     private Map<String, String> extractHeaders(HttpServletRequest request) {

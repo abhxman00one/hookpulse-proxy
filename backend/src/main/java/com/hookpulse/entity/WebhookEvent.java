@@ -63,6 +63,12 @@ public class WebhookEvent {
     @Column(name = "next_retry_at")
     private Instant nextRetryAt;
 
+    @Column(name = "signature_valid")
+    private Boolean signatureValid;
+
+    @Column(name = "signature_provider", length = 30)
+    private String signatureProvider;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

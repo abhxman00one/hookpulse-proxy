@@ -354,6 +354,15 @@
       return `<span class="mono text-xs font-semibold ${cls}">${code}</span>`;
     }
 
+    function signatureBadge(valid, provider) {
+      if (valid === null || valid === undefined) return '';
+      const label = provider ? provider.toUpperCase() : 'HMAC';
+      if (valid) {
+        return `<span class="ml-1.5 inline-flex items-center rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300" title="Valid ${escapeHtml(label)} signature">SIG OK</span>`;
+      }
+      return `<span class="ml-1.5 inline-flex items-center rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-medium text-rose-300" title="Invalid or missing ${escapeHtml(label)} signature">SIG FAIL</span>`;
+    }
+
     function formatTime(iso) {
       if (!iso) return '—';
       const d = new Date(iso);
@@ -480,7 +489,7 @@
               <div class="text-xs font-medium text-zinc-200">${escapeHtml(ev.routeName)}</div>
               <div class="mono text-[11px] text-zinc-500">${escapeHtml(ev.routeKey)}</div>
             </td>
-            <td class="px-4 py-3">${statusBadge(ev.status)}</td>
+            <td class="px-4 py-3">${statusBadge(ev.status)}${signatureBadge(ev.signatureValid, ev.signatureProvider)}</td>
             <td class="px-4 py-3">${httpStatusBadge(ev.lastHttpStatus)}</td>
             <td class="mono px-4 py-3 text-xs text-zinc-300">${ev.attemptCount}/${ev.maxRetries}</td>
             <td class="mono px-4 py-3 text-xs text-zinc-400">${escapeHtml(latency)}</td>
@@ -548,7 +557,7 @@
 
       try {
         const ev = await apiFetch(`/api/events/${id}`);
-        $('drawer-status-badge').innerHTML = statusBadge(ev.status);
+        $('drawer-status-badge').innerHTML = statusBadge(ev.status) + signatureBadge(ev.signatureValid, ev.signatureProvider);
 
         const formattedPayload = prettyJson(ev.rawPayload);
         const headerEntries = Object.entries(ev.headers || {});

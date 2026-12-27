@@ -63,6 +63,8 @@ public class EventService {
                 event.getAttemptCount(),
                 event.getRoute().getMaxRetries(),
                 event.getNextRetryAt(),
+                event.getSignatureValid(),
+                event.getSignatureProvider(),
                 event.getHeaders(),
                 event.getRawPayload(),
                 event.getCreatedAt(),
@@ -96,6 +98,8 @@ public class EventService {
                 latest.map(DeliveryAttempt::getHttpStatus).orElse(null),
                 latest.map(DeliveryAttempt::getLatencyMs).orElse(null),
                 event.getNextRetryAt(),
+                event.getSignatureValid(),
+                event.getSignatureProvider(),
                 event.getCreatedAt(),
                 event.getUpdatedAt()
         );

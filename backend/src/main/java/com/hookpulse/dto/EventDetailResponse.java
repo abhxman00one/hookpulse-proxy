@@ -17,6 +17,8 @@ public record EventDetailResponse(
         int attemptCount,
         int maxRetries,
         Instant nextRetryAt,
+        Boolean signatureValid,
+        String signatureProvider,
         Map<String, String> headers,
         String rawPayload,
         Instant createdAt,
