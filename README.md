@@ -1,8 +1,13 @@
 # HookPulse
 
+[![CI](https://github.com/abhxman00one/hookpulse-proxy/actions/workflows/ci.yml/badge.svg)](https://github.com/abhxman00one/hookpulse-proxy/actions/workflows/ci.yml)
+[![Java 21](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)](https://adoptium.net/)
+[![Spring Boot 3.4](https://img.shields.io/badge/Spring%20Boot-3.4.5-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A lightweight, self-hosted **Webhook Inspector & Auto-Retry Proxy** built with **Java 21**, **Spring Boot 3.4**, **PostgreSQL**, and **OkHttp**.
 
-HookPulse accepts incoming webhooks immediately with `200 OK` (so providers like Stripe, Razorpay, or Wise don't time out), persists the raw payload and headers, forwards them asynchronously to your target URL, retries failures with exponential backoff, and gives you a clean light/dark dashboard to inspect payloads and replay deliveries in one click.
+HookPulse acknowledges incoming webhooks immediately with `200 OK` (so providers like Stripe, Razorpay, or Wise never time out), persists the raw payload and headers in PostgreSQL, forwards them asynchronously to your target URL, retries failures with exponential backoff, and gives you a clean light/dark dashboard for inspection and one-click replay.
 
 ![HookPulse Dashboard](docs/dashboard.png)
 
@@ -10,33 +15,38 @@ HookPulse accepts incoming webhooks immediately with `200 OK` (so providers like
 
 ## Features
 
+**Core Delivery**
 - **Fast ingestion:** `POST /ingest/{routeKey}` persists the raw body and headers as `PENDING` and responds immediately with an `eventId`.
 - **Async forwarding:** Delivers webhooks outside database transactions using a bounded `ThreadPoolTaskExecutor` and `OkHttpClient` with configurable timeouts.
-- **Safe header & body handling:** Strips hop-by-hop headers, skips malformed headers cleanly, adds `X-HookPulse-Event-Id` / `X-HookPulse-Attempt`, and streams response bodies with a 16 KB cap.
-- **Exponential backoff retries:** Automatically schedules failed deliveries (`30s -> 2m -> 10m -> 30m -> 1h`) and moves exhausted events to `DEAD_LETTER`.
-- **Multi-instance safe polling:** `RetryScheduler` claims due events atomically with PostgreSQL `FOR UPDATE SKIP LOCKED`, marks them `PENDING`, and dispatches after commit so multiple replicas never double-send.
-- **1-click replay:** Re-send any webhook immediately via the dashboard or `POST /api/events/{id}/replay`.
-- **Dashboard UI:** Clean light (default) and dark mode with live 5s auto-refresh, KPI strip, status tabs, search, copyable ingest URLs, tabbed JSON inspector drawer, and keyboard shortcuts (`/`, `R`, `N`, `T`).
-- **HMAC signature verification:** When a route has a `signingSecret`, HookPulse verifies incoming signatures using constant-time HMAC-SHA256 for **Stripe** (`Stripe-Signature`), **Razorpay** (`X-Razorpay-Signature`), **GitHub** (`X-Hub-Signature-256`), **Wise** (`X-Wise-Signature`), and generic headers (`X-Signature-SHA256` / `X-HookPulse-Signature`). Invalid signatures are saved with `SIG FAIL` (`DEAD_LETTER`) and rejected with `401 Unauthorized` without forwarding.
-- **SSRF guardrails:** Rejects routes and outbound deliveries targeting loopback, private RFC1918, link-local (`169.254.169.254`), CGNAT, or IPv6 unique-local addresses, and disables HTTP redirects (`HOOKPULSE_ALLOW_PRIVATE_TARGETS=false` by default).
-- **Optional API key auth:** Set `HOOKPULSE_API_KEY` to protect `/api/**` with `X-API-Key` or `Authorization: Bearer <key>` while keeping `/ingest/**` public for providers. The dashboard prompts for the key on `401` and saves it locally.
+- **Safe header & body handling:** Strips hop-by-hop headers, safely skips malformed headers, adds `X-HookPulse-Event-Id` / `X-HookPulse-Attempt`, and streams response bodies with a 16 KB cap.
+- **Exponential backoff retries:** Automatically retries failed deliveries (`30s → 2m → 10m → 30m → 1h`) and moves exhausted events to `DEAD_LETTER`.
+- **Multi-instance safe polling:** `RetryScheduler` claims due events atomically with PostgreSQL `FOR UPDATE SKIP LOCKED`, marks them `PENDING`, and dispatches post-commit so multiple replicas never double-send.
+- **1-click replay:** Re-send any webhook immediately from the dashboard or via `POST /api/events/{id}/replay`.
+
+**Security & Guardrails**
+- **HMAC signature verification:** When a route defines a `signingSecret`, HookPulse verifies incoming signatures using constant-time HMAC-SHA256 for **Stripe** (`Stripe-Signature`), **Razorpay** (`X-Razorpay-Signature`), **GitHub** (`X-Hub-Signature-256`), **Wise** (`X-Wise-Signature`), and generic headers (`X-Signature-SHA256` / `X-HookPulse-Signature`). Invalid or missing signatures are saved as `DEAD_LETTER` (`sig fail`) and rejected with `401 Unauthorized` without forwarding.
+- **SSRF protection:** Validates target URLs at route creation and again before every delivery (defending against DNS rebinding). Blocks loopback, RFC1918 private, link-local (`169.254.169.254`), CGNAT, IPv6 unique-local, and multicast addresses, and disables outbound HTTP redirects (`HOOKPULSE_ALLOW_PRIVATE_TARGETS=false` by default).
+- **Optional API key auth:** Set `HOOKPULSE_API_KEY` to protect `/api/**` via `X-API-Key` or `Authorization: Bearer <key>` while keeping `/ingest/**` public for webhook providers.
+
+**Developer Experience & Operations**
+- **Light/dark dashboard UI:** Light theme by default with a persistent toggle, live 5s auto-refresh, inline KPI strip, status tabs, search, copyable ingest URLs, tabbed JSON inspector drawer, and keyboard shortcuts (`/`, `R`, `N`, `T`).
 - **Dead-letter alerts:** Optionally set `HOOKPULSE_DEAD_LETTER_WEBHOOK_URL` to notify Slack, Discord, or any webhook receiver when an event moves to `DEAD_LETTER`.
-- **Health endpoint:** Spring Boot Actuator exposes `/actuator/health` for Docker and Kubernetes readiness probes.
-- **GitHub Actions CI:** Runs `./mvnw test` and verifies the Docker image build on every push and pull request.
-- **OpenAPI / Swagger UI:** Interactive API docs at `/swagger-ui.html`.
+- **OpenAPI / Swagger UI:** Interactive docs at `/swagger-ui.html` with built-in `X-API-Key` authorization.
+- **Health endpoint & Docker:** Exposes `/actuator/health` for readiness probes, wired into a non-root multi-stage `Dockerfile`.
+- **GitHub Actions CI:** Runs `./mvnw -B test` and verifies the Docker image build on every push and pull request.
 
 ---
 
-## How It Works
+## Architecture
 
 ```text
-Webhook Provider (Stripe / Razorpay / GitHub / etc.)
+Webhook Provider (Stripe / Razorpay / GitHub / Wise)
           │
           ▼  POST /ingest/{routeKey}
-   ┌──────────────┐     200 OK { eventId }
+   ┌──────────────┐     200 OK { eventId }  (401 if HMAC invalid)
    │  HookPulse   │────────────────────────► Provider
    └──────┬───────┘
-          │ 1. Persist PENDING event (PostgreSQL)
+          │ 1. Persist event (PostgreSQL)
           │ 2. After commit → dispatch async worker
           ▼
    ┌──────────────┐     HTTP POST (raw body + safe headers)
@@ -44,10 +54,10 @@ Webhook Provider (Stripe / Razorpay / GitHub / etc.)
    │   Service    │◄──────────────────────────────────────── 2xx / 5xx / timeout
    └──────┬───────┘
           │ Log DeliveryAttempt (status, latency, body/error)
-          │ On failure → RETRYING (next_retry_at) or DEAD_LETTER
+          │ On failure → RETRYING (next_retry_at) or DEAD_LETTER (+ optional alert)
           ▼
    ┌──────────────┐
-   │RetryScheduler│  Polls due RETRYING events every 10s
+   │RetryScheduler│  Claims due RETRYING events (FOR UPDATE SKIP LOCKED)
    └──────────────┘
 ```
 
@@ -57,6 +67,8 @@ Webhook Provider (Stripe / Razorpay / GitHub / etc.)
 
 ```text
 hookpulse-proxy/
+├── .github/workflows/ci.yml      # GitHub Actions: tests + Docker build
+├── docs/dashboard.png            # Dashboard preview screenshot
 ├── docker-compose.yml            # PostgreSQL 16 service
 ├── .env.example                  # Environment variable template
 ├── LICENSE                       # MIT License
@@ -65,23 +77,29 @@ hookpulse-proxy/
 ├── frontend/
 │   └── index.html                # Single-page light/dark dashboard
 └── backend/
+    ├── Dockerfile                # Multi-stage Java 21 image with healthcheck
     ├── pom.xml                   # Maven config (Java 21, Spring Boot 3.4.5)
     ├── mvnw / mvnw.cmd           # Maven Wrapper
     └── src/
         ├── main/java/com/hookpulse/
-        │   ├── config/           # OkHttp, Async executor, CORS, OpenAPI
+        │   ├── config/           # OkHttp, Async, CORS, OpenAPI, ApiKeyAuthFilter
         │   ├── controller/       # Ingest, Route, and Event REST controllers
         │   ├── dto/              # Java record request/response DTOs
         │   ├── entity/           # WebhookRoute, WebhookEvent, DeliveryAttempt
         │   ├── exception/        # Global exception handler
         │   ├── repository/       # Spring Data JPA repositories
         │   ├── scheduler/        # RetryScheduler
-        │   └── service/          # Ingest, Delivery, Route, Event services
+        │   └── service/          # Ingest, Delivery, Route, Event, Signature, SSRF, Alerts
         ├── main/resources/
         │   ├── application.yml
-        │   ├── db/migration/V1__init_schema.sql
+        │   ├── db/migration/
+        │   │   ├── V1__init_schema.sql
+        │   │   └── V2__add_signature_fields.sql
         │   └── static/index.html # Dashboard served at http://localhost:9081/
-        └── test/java/com/hookpulse/service/
+        └── test/java/com/hookpulse/
+            ├── config/           # ApiKeyAuthFilterTest
+            ├── scheduler/        # RetrySchedulerTest
+            └── service/          # Delivery, Route, Signature, SSRF, DeadLetterAlert tests
 ```
 
 ---
@@ -113,17 +131,29 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Flyway runs `V1__init_schema.sql` automatically on startup.
+Flyway runs database migrations (`V1`–`V2`) automatically on startup.
 
 - **Dashboard:** http://localhost:9081
 - **Swagger UI:** http://localhost:9081/swagger-ui.html
 - **OpenAPI JSON:** http://localhost:9081/v3/api-docs
+- **Health check:** http://localhost:9081/actuator/health
+
+### Run with Docker
+
+```bash
+docker build -t hookpulse-backend ./backend
+docker run --rm -p 9081:9081 \
+  -e DB_HOST=host.docker.internal \
+  -e DB_USER=hookpulse \
+  -e DB_PASSWORD=hookpulse \
+  hookpulse-backend
+```
 
 ---
 
 ## Configuration
 
-All settings can be overridden with environment variables (see [`.env.example`](.env.example)):
+All settings can be overridden via environment variables (see [`.env.example`](.env.example)):
 
 | Variable | Default | Description |
 |----------|---------|-------------|
@@ -138,6 +168,7 @@ All settings can be overridden with environment variables (see [`.env.example`](
 | `HOOKPULSE_HTTP_WRITE_TIMEOUT_MS` | `15000` | Outbound OkHttp write timeout (ms) |
 | `HOOKPULSE_DEFAULT_MAX_RETRIES` | `5` | Default retry limit for new routes |
 | `HOOKPULSE_RETRY_POLL_INTERVAL_MS` | `10000` | Delay between `RetryScheduler` polls (ms) |
+| `HOOKPULSE_RETRY_BATCH_SIZE` | `50` | Max due events claimed per poll |
 | `HOOKPULSE_ALLOW_PRIVATE_TARGETS` | `false` | Set `true` only for local dev to allow forwarding to `localhost`/private IPs |
 | `HOOKPULSE_API_KEY` | *(blank)* | Optional API key to protect `/api/**` (`X-API-Key` or `Bearer` token) |
 | `HOOKPULSE_DEAD_LETTER_WEBHOOK_URL` | *(blank)* | Optional Slack/Discord/webhook URL notified on `DEAD_LETTER` |
@@ -148,14 +179,15 @@ All settings can be overridden with environment variables (see [`.env.example`](
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/ingest/{routeKey}` | Public webhook receiver. Saves payload & headers as `PENDING`, triggers async delivery. |
+| `POST` | `/ingest/{routeKey}` | Public webhook receiver. Verifies HMAC if configured, saves event, dispatches async delivery. |
 | `GET` | `/api/routes` | List configured routes. |
 | `POST` | `/api/routes` | Create a route (auto-generates `routeKey` if omitted). |
 | `DELETE` | `/api/routes/{id}` | Delete a route and its events. |
 | `GET` | `/api/events?routeId=&status=&page=0&size=25` | Paginated events list, newest first. |
-| `GET` | `/api/events/stats` | Total, delivered %, retrying, pending, and dead-letter counts. |
+| `GET` | `/api/events/stats` | Total, delivery rate, retrying, pending, and dead-letter counts. |
 | `GET` | `/api/events/{id}` | Full event detail with payload, headers, and attempt history. |
 | `POST` | `/api/events/{id}/replay` | Immediately re-attempt delivery and record a new attempt. |
+| `GET` | `/actuator/health` | Service health probe (`show-details: never`). |
 
 ### Retry Schedule
 
@@ -167,7 +199,7 @@ When a target returns a non-`2xx` status, times out, or fails to connect:
 4. Failure 4 → retry in **30m**
 5. Failure 5+ → retry in **1h**
 
-Once `attempt_count >= max_retries`, the event status changes to `DEAD_LETTER`.
+Once `attempt_count >= max_retries`, the event status moves to `DEAD_LETTER` (and triggers `HOOKPULSE_DEAD_LETTER_WEBHOOK_URL` if configured).
 
 ---
 
@@ -198,8 +230,6 @@ Replay an event:
 curl -s -X POST "http://localhost:9081/api/events/<EVENT_ID>/replay"
 ```
 
-Test retry & dead-letter by creating a route pointing to `https://httpbin.org/status/500` with `"maxRetries": 2`, sending a payload, and watching it transition from `RETRYING` (`1/2`) to `DEAD_LETTER` (`2/2`) after ~30–40 seconds.
-
 ---
 
 ## Running Tests
@@ -209,17 +239,20 @@ cd backend
 ./mvnw test
 ```
 
+Runs **35 unit tests** covering API key auth, HMAC signature verification (Stripe, Razorpay, GitHub, Wise, generic), SSRF validation, retry claiming (`SKIP LOCKED`), backoff calculation, route creation, and dead-letter alerts.
+
 ---
 
 ## Security & Production Notes
 
-This MVP is intended for local and internal use. Before exposing it publicly, review [SECURITY.md](SECURITY.md) — in particular, adding authentication for `/api/**`, SSRF protection for `targetUrl`, rate limiting, and HTTPS termination.
+Before exposing an instance publicly, review [SECURITY.md](SECURITY.md). Set a strong `HOOKPULSE_API_KEY`, keep `HOOKPULSE_ALLOW_PRIVATE_TARGETS=false`, restrict CORS origins for your domain, and terminate HTTPS (plus rate limiting) at your reverse proxy.
 
 ## Roadmap
 
-- Persistent webhook signature verification audit log & replay filters
-- OIDC / SSO option for multi-user teams
+- Persistent event retention cleanup job (`HOOKPULSE_RETENTION_DAYS`)
 - Outbound rate limiting per route
+- Testcontainers integration tests against PostgreSQL
+- OIDC / SSO option for multi-user teams
 
 ## Contributing
 
