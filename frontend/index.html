@@ -1,24 +1,109 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HookPulse</title>
+  <script>
+    (function () {
+      const saved = localStorage.getItem('hookpulse_theme');
+      const theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root {
+    :root, html[data-theme="dark"] {
       --bg: #0b0b0c;
+      --bg-header: rgba(11, 11, 12, 0.94);
       --panel: #111113;
+      --panel-sub: #141417;
+      --panel-meta: #0e0e10;
       --panel-hover: #17171a;
-      --raised: #19191d;
+      --active-bg: #1a1a1f;
+      --btn-hover: #1f1f24;
       --line: #232328;
+      --line-row: #1c1c21;
       --line-strong: #2f2f36;
       --fg: #ededef;
+      --fg-strong: #ffffff;
+      --fg-sec: #d4d4d8;
       --fg-muted: #9a9aa4;
       --fg-subtle: #6b6b76;
+      --primary-bg: #ededef;
+      --primary-bg-hover: #ffffff;
+      --primary-fg: #0b0b0c;
+      --primary-hint-bg: rgba(0, 0, 0, 0.10);
+      --primary-hint-fg: rgba(0, 0, 0, 0.62);
+      --kbd-bg: #16161a;
+      --scroll-thumb: #27272c;
+      --scroll-thumb-hover: #38383f;
+      --backdrop: rgba(0, 0, 0, 0.58);
+      --accent-retrying: #f5b942;
+      --accent-pending: #7dd3fc;
+      --accent-dead: #f87171;
+      --accent-http-ok: #34d399;
+      --json-key: #a5b4fc;
+      --json-str: #86efac;
+      --json-num: #fcd34d;
+      --json-bool: #f9a8d4;
+      --json-null: #71717a;
+      --toast-err-bg: #1a1012;
+      --toast-err-fg: #fecdd3;
+      --sig-ok-bg: rgba(16, 185, 129, 0.12);
+      --sig-ok-fg: #6ee7b7;
+      --sig-ok-line: rgba(16, 185, 129, 0.28);
+      --sig-fail-bg: rgba(244, 63, 94, 0.12);
+      --sig-fail-fg: #fda4af;
+      --sig-fail-line: rgba(244, 63, 94, 0.28);
+    }
+
+    html[data-theme="light"] {
+      --bg: #fafafa;
+      --bg-header: rgba(250, 250, 250, 0.94);
+      --panel: #ffffff;
+      --panel-sub: #f4f4f5;
+      --panel-meta: #f8f8f9;
+      --panel-hover: #f4f4f5;
+      --active-bg: #e9e9ec;
+      --btn-hover: #ededf0;
+      --line: #e4e4e7;
+      --line-row: #efefef;
+      --line-strong: #d4d4d8;
+      --fg: #18181b;
+      --fg-strong: #09090b;
+      --fg-sec: #27272a;
+      --fg-muted: #52525b;
+      --fg-subtle: #71717a;
+      --primary-bg: #18181b;
+      --primary-bg-hover: #27272a;
+      --primary-fg: #fafafa;
+      --primary-hint-bg: rgba(255, 255, 255, 0.18);
+      --primary-hint-fg: rgba(255, 255, 255, 0.78);
+      --kbd-bg: #f4f4f5;
+      --scroll-thumb: #d4d4d8;
+      --scroll-thumb-hover: #a1a1aa;
+      --backdrop: rgba(9, 9, 11, 0.30);
+      --accent-retrying: #b45309;
+      --accent-pending: #0369a1;
+      --accent-dead: #be123c;
+      --accent-http-ok: #047857;
+      --json-key: #4338ca;
+      --json-str: #047857;
+      --json-num: #b45309;
+      --json-bool: #be185d;
+      --json-null: #71717a;
+      --toast-err-bg: #fff1f2;
+      --toast-err-fg: #9f1239;
+      --sig-ok-bg: #ecfdf5;
+      --sig-ok-fg: #047857;
+      --sig-ok-line: #a7f3d0;
+      --sig-fail-bg: #fff1f2;
+      --sig-fail-fg: #be123c;
+      --sig-fail-line: #fecdd3;
     }
 
     * { box-sizing: border-box; }
@@ -41,8 +126,77 @@
 
     .tnum { font-variant-numeric: tabular-nums; }
 
-    .hairline { border-color: var(--line); }
-    .hairline-strong { border-color: var(--line-strong); }
+    .app-header {
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .surface-panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+
+    .surface-sub { background: var(--panel-sub); }
+    .surface-meta { background: var(--panel-meta); }
+    .surface-code { background: var(--bg); border: 1px solid var(--line); }
+
+    .row-hover:hover { background: var(--panel-hover); }
+    .row-divider > tr + tr { border-top: 1px solid var(--line-row); }
+
+    .hairline { border-color: var(--line) !important; }
+    .hairline-strong { border-color: var(--line-strong) !important; }
+
+    .text-strong { color: var(--fg-strong); }
+    .text-main { color: var(--fg); }
+    .text-sec { color: var(--fg-sec); }
+    .text-muted { color: var(--fg-muted); }
+    .text-subtle { color: var(--fg-subtle); }
+
+    .nav-btn { color: var(--fg-muted); }
+    .nav-btn:hover { color: var(--fg-strong); }
+    .nav-btn.is-active {
+      background: var(--active-bg);
+      color: var(--fg-strong);
+    }
+
+    .ghost-btn {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--fg-muted);
+    }
+    .ghost-btn:hover {
+      border-color: var(--line-strong);
+      color: var(--fg-strong);
+    }
+
+    .primary-btn {
+      background: var(--primary-bg);
+      color: var(--primary-fg);
+    }
+    .primary-btn:hover { background: var(--primary-bg-hover); }
+
+    .primary-hint {
+      background: var(--primary-hint-bg);
+      color: var(--primary-hint-fg);
+    }
+
+    .field {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--fg);
+    }
+    .field::placeholder { color: var(--fg-subtle); }
+    .field:focus {
+      outline: none;
+      border-color: var(--fg-subtle);
+    }
+
+    .modal-panel {
+      background: var(--panel);
+      border: 1px solid var(--line-strong);
+    }
+
+    .modal-backdrop { background: var(--backdrop); }
 
     .kbd {
       display: inline-flex;
@@ -53,24 +207,47 @@
       padding: 0 4px;
       border-radius: 4px;
       border: 1px solid var(--line-strong);
-      background: #16161a;
+      background: var(--kbd-bg);
       color: var(--fg-subtle);
       font-family: "JetBrains Mono", ui-monospace, monospace;
       font-size: 10px;
       line-height: 1;
     }
 
-    /* Subtle JSON highlighting */
-    .json-key { color: #a5b4fc; }
-    .json-str { color: #86efac; }
-    .json-num { color: #fcd34d; }
-    .json-bool { color: #f9a8d4; }
-    .json-null { color: #71717a; }
+    .json-key { color: var(--json-key); }
+    .json-str { color: var(--json-str); }
+    .json-num { color: var(--json-num); }
+    .json-bool { color: var(--json-bool); }
+    .json-null { color: var(--json-null); }
+
+    .sig-ok {
+      background: var(--sig-ok-bg);
+      color: var(--sig-ok-fg);
+      border: 1px solid var(--sig-ok-line);
+    }
+    .sig-fail {
+      background: var(--sig-fail-bg);
+      color: var(--sig-fail-fg);
+      border: 1px solid var(--sig-fail-line);
+    }
+
+    .drawer-tab-btn {
+      border-bottom: 2px solid transparent;
+      color: var(--fg-subtle);
+    }
+    .drawer-tab-btn:hover { color: var(--fg-sec); }
+    .drawer-tab-btn.is-active {
+      border-bottom-color: var(--fg-strong);
+      color: var(--fg-strong);
+    }
 
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #27272c; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #38383f; }
+    ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+    html[data-theme="dark"] .icon-moon { display: none; }
+    html[data-theme="light"] .icon-sun { display: none; }
 
     @media (max-width: 640px) {
       .hide-sm { display: none; }
@@ -80,29 +257,29 @@
 <body class="min-h-screen">
 
   <!-- Top Navigation -->
-  <header class="sticky top-0 z-30 border-b hairline bg-[#0b0b0c]/95 backdrop-blur-sm">
-    <div class="mx-auto flex h-13 max-w-[1280px] items-center justify-between gap-4 px-5 py-2.5">
+  <header class="app-header sticky top-0 z-30 backdrop-blur-sm">
+    <div class="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-5 py-2.5">
       <div class="flex items-center gap-6">
-        <a href="/" class="flex items-center gap-2 text-[14px] font-semibold tracking-[-0.02em] text-white">
+        <a href="/" class="flex items-center gap-2 text-[14px] font-semibold tracking-[-0.02em] text-strong">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <rect x="0.75" y="0.75" width="14.5" height="14.5" rx="3.5" stroke="#3f3f46" stroke-width="1.2" />
-            <path d="M3 8.2H5.4L6.8 5L9.1 11L10.6 8.2H13" stroke="#ededef" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+            <rect x="0.75" y="0.75" width="14.5" height="14.5" rx="3.5" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />
+            <path d="M3 8.2H5.4L6.8 5L9.1 11L10.6 8.2H13" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           <span>HookPulse</span>
         </a>
 
         <nav class="flex items-center gap-1" aria-label="Primary">
           <button type="button" id="nav-events" onclick="switchView('events')"
-            class="rounded-md px-2.5 py-1 text-[12.5px] font-medium text-white bg-[#1a1a1f] transition">
+            class="nav-btn is-active rounded-md px-2.5 py-1 text-[12.5px] font-medium transition">
             Events
           </button>
           <button type="button" id="nav-routes" onclick="switchView('routes')"
-            class="rounded-md px-2.5 py-1 text-[12.5px] font-medium text-[#9a9aa4] hover:text-white transition">
+            class="nav-btn rounded-md px-2.5 py-1 text-[12.5px] font-medium transition">
             Routes
-            <span id="nav-routes-count" class="mono ml-1 text-[11px] text-[#6b6b76]">0</span>
+            <span id="nav-routes-count" class="mono ml-1 text-[11px] text-subtle">0</span>
           </button>
           <a href="/swagger-ui.html" target="_blank" rel="noopener noreferrer"
-            class="hide-sm rounded-md px-2.5 py-1 text-[12.5px] font-medium text-[#9a9aa4] hover:text-white transition">
+            class="nav-btn hide-sm rounded-md px-2.5 py-1 text-[12.5px] font-medium transition">
             API
           </a>
         </nav>
@@ -110,14 +287,25 @@
 
       <div class="flex items-center gap-2">
         <button id="btn-live" type="button"
-          class="hide-sm inline-flex items-center gap-1.5 rounded-md border hairline px-2.5 py-1 text-[12px] text-[#9a9aa4] hover:text-white hover:border-[#2f2f36] transition"
+          class="ghost-btn hide-sm inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] transition"
           title="Toggle 5s auto-refresh">
-          <span id="live-dot" class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          <span id="live-dot" class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
           <span id="live-label">Live</span>
         </button>
 
+        <button id="btn-theme" type="button"
+          class="ghost-btn inline-flex h-7 w-7 items-center justify-center rounded-md transition"
+          title="Switch theme (T)">
+          <svg class="icon-sun h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414-1.414M7.05 7.05L5.636 5.636M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg class="icon-moon h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+
         <button id="btn-api-key" type="button"
-          class="inline-flex h-7 w-7 items-center justify-center rounded-md border hairline text-[#9a9aa4] hover:text-white hover:border-[#2f2f36] transition"
+          class="ghost-btn inline-flex h-7 w-7 items-center justify-center rounded-md transition"
           title="API key settings">
           <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
@@ -125,9 +313,9 @@
         </button>
 
         <button id="btn-new-route" type="button"
-          class="inline-flex items-center gap-1.5 rounded-md bg-[#ededef] px-2.5 py-1 text-[12px] font-medium text-[#0b0b0c] hover:bg-white transition">
+          class="primary-btn inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium transition">
           New route
-          <span class="hide-sm ml-0.5 rounded bg-black/10 px-1 font-mono text-[10px] text-black/60">N</span>
+          <span class="primary-hint hide-sm ml-0.5 rounded px-1 font-mono text-[10px]">N</span>
         </button>
       </div>
     </div>
@@ -139,55 +327,53 @@
     <div class="mb-6 flex flex-wrap items-baseline justify-between gap-6 border-b hairline pb-5">
       <div class="flex flex-wrap items-baseline gap-x-8 gap-y-3">
         <div>
-          <div class="text-[11px] font-medium text-[#6b6b76]">Total events</div>
-          <div id="stat-total" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em] text-white">0</div>
+          <div class="text-[11px] font-medium text-subtle">Total events</div>
+          <div id="stat-total" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em] text-strong">0</div>
         </div>
-        <div class="h-7 w-px bg-[#232328] hide-sm"></div>
+        <div class="hide-sm h-7 w-px" style="background: var(--line);"></div>
         <div>
-          <div class="text-[11px] font-medium text-[#6b6b76]">Delivery rate</div>
-          <div id="stat-delivered" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em] text-white">0%</div>
+          <div class="text-[11px] font-medium text-subtle">Delivery rate</div>
+          <div id="stat-delivered" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em] text-strong">0%</div>
         </div>
-        <div class="h-7 w-px bg-[#232328] hide-sm"></div>
+        <div class="hide-sm h-7 w-px" style="background: var(--line);"></div>
         <div>
-          <div class="text-[11px] font-medium text-[#6b6b76]">Retrying</div>
-          <div id="stat-retrying" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em] text-[#f5b942]">0</div>
+          <div class="text-[11px] font-medium text-subtle">Retrying</div>
+          <div id="stat-retrying" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em]" style="color: var(--accent-retrying);">0</div>
         </div>
-        <div class="h-7 w-px bg-[#232328] hide-sm"></div>
+        <div class="hide-sm h-7 w-px" style="background: var(--line);"></div>
         <div>
-          <div class="text-[11px] font-medium text-[#6b6b76]">Dead letter</div>
-          <div id="stat-dead" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em] text-[#f87171]">0</div>
+          <div class="text-[11px] font-medium text-subtle">Dead letter</div>
+          <div id="stat-dead" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em]" style="color: var(--accent-dead);">0</div>
         </div>
       </div>
 
-      <div id="last-updated" class="hide-sm mono text-[11px] text-[#6b6b76]">—</div>
+      <div id="last-updated" class="hide-sm mono text-[11px] text-subtle">—</div>
     </div>
 
     <!-- EVENTS VIEW -->
     <section id="view-events">
-      <!-- Toolbar -->
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-1" role="tablist" aria-label="Status filter">
-          <button type="button" data-status="" class="status-tab rounded-md bg-[#1a1a1f] px-2.5 py-1 text-[12px] font-medium text-white transition">All</button>
-          <button type="button" data-status="DELIVERED" class="status-tab rounded-md px-2.5 py-1 text-[12px] font-medium text-[#9a9aa4] hover:text-white transition">Delivered</button>
-          <button type="button" data-status="RETRYING" class="status-tab rounded-md px-2.5 py-1 text-[12px] font-medium text-[#9a9aa4] hover:text-white transition">Retrying</button>
-          <button type="button" data-status="PENDING" class="status-tab rounded-md px-2.5 py-1 text-[12px] font-medium text-[#9a9aa4] hover:text-white transition">Pending</button>
-          <button type="button" data-status="DEAD_LETTER" class="status-tab rounded-md px-2.5 py-1 text-[12px] font-medium text-[#9a9aa4] hover:text-white transition">Dead letter</button>
+          <button type="button" data-status="" class="status-tab nav-btn is-active rounded-md px-2.5 py-1 text-[12px] font-medium transition">All</button>
+          <button type="button" data-status="DELIVERED" class="status-tab nav-btn rounded-md px-2.5 py-1 text-[12px] font-medium transition">Delivered</button>
+          <button type="button" data-status="RETRYING" class="status-tab nav-btn rounded-md px-2.5 py-1 text-[12px] font-medium transition">Retrying</button>
+          <button type="button" data-status="PENDING" class="status-tab nav-btn rounded-md px-2.5 py-1 text-[12px] font-medium transition">Pending</button>
+          <button type="button" data-status="DEAD_LETTER" class="status-tab nav-btn rounded-md px-2.5 py-1 text-[12px] font-medium transition">Dead letter</button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative">
             <input id="search-input" type="text" placeholder="Filter ID or route..."
-              class="h-7 w-44 rounded-md border hairline bg-[#111113] pl-2.5 pr-7 text-[12px] text-[#ededef] placeholder-[#5e5e69] focus:border-[#3f3f46] focus:outline-none" />
+              class="field h-7 w-44 rounded-md pl-2.5 pr-7 text-[12px]" />
             <span class="kbd pointer-events-none absolute right-1.5 top-[5px]">/</span>
           </div>
 
-          <select id="filter-route"
-            class="h-7 rounded-md border hairline bg-[#111113] px-2 text-[12px] text-[#d4d4d8] focus:border-[#3f3f46] focus:outline-none">
+          <select id="filter-route" class="field h-7 rounded-md px-2 text-[12px]">
             <option value="">All routes</option>
           </select>
 
           <button id="btn-refresh" type="button"
-            class="inline-flex h-7 items-center gap-1.5 rounded-md border hairline bg-[#111113] px-2.5 text-[12px] text-[#9a9aa4] hover:border-[#2f2f36] hover:text-white transition"
+            class="ghost-btn inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12px] transition"
             title="Refresh (R)">
             <svg id="refresh-icon" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 18.4A9 9 0 0018.4 5.6L20 7M4 17l1.6 1.4" />
@@ -197,12 +383,11 @@
         </div>
       </div>
 
-      <!-- Events Table -->
-      <div class="overflow-hidden rounded-lg border hairline bg-[#111113]">
+      <div class="surface-panel overflow-hidden rounded-lg">
         <div class="overflow-x-auto">
           <table class="w-full border-collapse text-left">
             <thead>
-              <tr class="border-b hairline bg-[#141417] text-[11px] font-medium text-[#6b6b76]">
+              <tr class="surface-sub border-b hairline text-[11px] font-medium text-subtle">
                 <th class="px-4 py-2 font-medium">Status</th>
                 <th class="px-4 py-2 font-medium">Route</th>
                 <th class="hide-sm px-4 py-2 font-medium">Event ID</th>
@@ -213,23 +398,23 @@
                 <th class="w-20 px-4 py-2 text-right font-medium"></th>
               </tr>
             </thead>
-            <tbody id="events-tbody" class="divide-y divide-[#1c1c21]">
+            <tbody id="events-tbody" class="row-divider">
               <tr>
-                <td colspan="8" class="px-4 py-12 text-center text-[12.5px] text-[#6b6b76]">Loading events…</td>
+                <td colspan="8" class="px-4 py-12 text-center text-[12.5px] text-subtle">Loading events…</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <div class="flex items-center justify-between border-t hairline px-4 py-2 text-[11.5px] text-[#6b6b76]">
+        <div class="flex items-center justify-between border-t hairline px-4 py-2 text-[11.5px] text-subtle">
           <span id="pagination-info" class="tnum">—</span>
           <div class="flex items-center gap-1.5">
             <button id="btn-prev" type="button"
-              class="rounded border hairline bg-[#141417] px-2 py-0.5 text-[#a1a1aa] hover:border-[#2f2f36] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 transition">
+              class="ghost-btn rounded px-2 py-0.5 disabled:cursor-not-allowed disabled:opacity-35 transition">
               Prev
             </button>
             <button id="btn-next" type="button"
-              class="rounded border hairline bg-[#141417] px-2 py-0.5 text-[#a1a1aa] hover:border-[#2f2f36] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 transition">
+              class="ghost-btn rounded px-2 py-0.5 disabled:cursor-not-allowed disabled:opacity-35 transition">
               Next
             </button>
           </div>
@@ -241,20 +426,20 @@
     <section id="view-routes" class="hidden">
       <div class="mb-3 flex items-center justify-between">
         <div>
-          <h2 class="text-[13.5px] font-medium text-white">Configured routes</h2>
-          <p class="mt-0.5 text-[12px] text-[#6b6b76]">Send POST requests to an ingest URL to capture and forward webhooks.</p>
+          <h2 class="text-[13.5px] font-medium text-strong">Configured routes</h2>
+          <p class="mt-0.5 text-[12px] text-subtle">Send POST requests to an ingest URL to capture and forward webhooks.</p>
         </div>
         <button type="button" onclick="openRouteModal()"
-          class="rounded-md border hairline bg-[#141417] px-2.5 py-1 text-[12px] text-[#d4d4d8] hover:border-[#2f2f36] hover:text-white transition">
+          class="ghost-btn rounded-md px-2.5 py-1 text-[12px] transition">
           + Add route
         </button>
       </div>
 
-      <div class="overflow-hidden rounded-lg border hairline bg-[#111113]">
+      <div class="surface-panel overflow-hidden rounded-lg">
         <div class="overflow-x-auto">
           <table class="w-full border-collapse text-left">
             <thead>
-              <tr class="border-b hairline bg-[#141417] text-[11px] font-medium text-[#6b6b76]">
+              <tr class="surface-sub border-b hairline text-[11px] font-medium text-subtle">
                 <th class="px-4 py-2 font-medium">Route</th>
                 <th class="px-4 py-2 font-medium">Ingest URL</th>
                 <th class="hide-sm px-4 py-2 font-medium">Target URL</th>
@@ -263,9 +448,9 @@
                 <th class="w-20 px-4 py-2 text-right font-medium"></th>
               </tr>
             </thead>
-            <tbody id="routes-tbody" class="divide-y divide-[#1c1c21]">
+            <tbody id="routes-tbody" class="row-divider">
               <tr>
-                <td colspan="6" class="px-4 py-12 text-center text-[12.5px] text-[#6b6b76]">Loading routes…</td>
+                <td colspan="6" class="px-4 py-12 text-center text-[12.5px] text-subtle">Loading routes…</td>
               </tr>
             </tbody>
           </table>
@@ -275,28 +460,28 @@
   </main>
 
   <!-- Inspector Drawer -->
-  <div id="drawer-backdrop" class="fixed inset-0 z-40 hidden bg-black/55"></div>
+  <div id="drawer-backdrop" class="modal-backdrop fixed inset-0 z-40 hidden"></div>
   <aside id="inspector-drawer"
-    class="fixed inset-y-0 right-0 z-50 flex w-full max-w-[600px] translate-x-full flex-col border-l hairline bg-[#111113] transition-transform duration-150 ease-out">
+    class="surface-panel fixed inset-y-0 right-0 z-50 flex w-full max-w-[600px] translate-x-full flex-col border-l border-y-0 border-r-0 hairline shadow-2xl transition-transform duration-150 ease-out">
     <div class="flex items-start justify-between gap-3 border-b hairline px-5 py-4">
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
           <span id="drawer-status"></span>
           <span id="drawer-sig"></span>
-          <span id="drawer-time" class="mono text-[11px] text-[#6b6b76]"></span>
+          <span id="drawer-time" class="mono text-[11px] text-subtle"></span>
         </div>
         <div class="mt-1.5 flex items-center gap-2">
-          <code id="drawer-id" class="mono truncate text-[12px] text-[#d4d4d8]"></code>
-          <button type="button" id="drawer-copy-id" class="text-[11px] text-[#6b6b76] hover:text-white transition">Copy</button>
+          <code id="drawer-id" class="mono truncate text-[12px] text-sec"></code>
+          <button type="button" id="drawer-copy-id" class="text-[11px] text-subtle hover:text-strong transition">Copy</button>
         </div>
       </div>
       <div class="flex shrink-0 items-center gap-1.5">
         <button id="drawer-replay-btn" type="button"
-          class="rounded-md bg-[#ededef] px-2.5 py-1 text-[12px] font-medium text-[#0b0b0c] hover:bg-white disabled:opacity-50 transition">
+          class="primary-btn rounded-md px-2.5 py-1 text-[12px] font-medium disabled:opacity-50 transition">
           Replay
         </button>
         <button id="drawer-close-btn" type="button"
-          class="inline-flex h-7 w-7 items-center justify-center rounded-md border hairline text-[#9a9aa4] hover:text-white transition"
+          class="ghost-btn inline-flex h-7 w-7 items-center justify-center rounded-md transition"
           title="Close (Esc)">
           <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -305,15 +490,13 @@
       </div>
     </div>
 
-    <!-- Meta summary -->
-    <div id="drawer-meta" class="grid grid-cols-2 gap-x-6 gap-y-2 border-b hairline bg-[#0e0e10] px-5 py-3 text-[12px]"></div>
+    <div id="drawer-meta" class="surface-meta grid grid-cols-2 gap-x-6 gap-y-2 border-b hairline px-5 py-3 text-[12px]"></div>
 
-    <!-- Drawer Tabs -->
     <div class="flex items-center gap-5 border-b hairline px-5 text-[12px]">
-      <button type="button" data-dtab="payload" class="drawer-tab border-b-2 border-white py-2.5 font-medium text-white">Payload</button>
-      <button type="button" data-dtab="headers" class="drawer-tab border-b-2 border-transparent py-2.5 font-medium text-[#6b6b76] hover:text-[#d4d4d8]">Headers</button>
-      <button type="button" data-dtab="attempts" class="drawer-tab border-b-2 border-transparent py-2.5 font-medium text-[#6b6b76] hover:text-[#d4d4d8]">
-        Attempts <span id="drawer-attempts-count" class="mono ml-0.5 text-[11px] text-[#6b6b76]"></span>
+      <button type="button" data-dtab="payload" class="drawer-tab drawer-tab-btn is-active py-2.5 font-medium">Payload</button>
+      <button type="button" data-dtab="headers" class="drawer-tab drawer-tab-btn py-2.5 font-medium">Headers</button>
+      <button type="button" data-dtab="attempts" class="drawer-tab drawer-tab-btn py-2.5 font-medium">
+        Attempts <span id="drawer-attempts-count" class="mono ml-0.5 text-[11px] text-subtle"></span>
       </button>
     </div>
 
@@ -321,11 +504,11 @@
   </aside>
 
   <!-- New Route Modal -->
-  <div id="route-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
-    <div class="w-full max-w-[440px] rounded-lg border hairline-strong bg-[#111113] shadow-2xl">
+  <div id="route-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="modal-panel w-full max-w-[440px] rounded-lg shadow-2xl">
       <div class="flex items-center justify-between border-b hairline px-5 py-3.5">
-        <h3 class="text-[13.5px] font-semibold text-white">New route</h3>
-        <button id="route-modal-close" type="button" class="text-[#6b6b76] hover:text-white">
+        <h3 class="text-[13.5px] font-semibold text-strong">New route</h3>
+        <button id="route-modal-close" type="button" class="text-subtle hover:text-strong">
           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -333,72 +516,72 @@
       </div>
       <form id="route-form" class="space-y-3.5 p-5">
         <div>
-          <label class="mb-1 block text-[12px] font-medium text-[#d4d4d8]">Name</label>
+          <label class="mb-1 block text-[12px] font-medium text-sec">Name</label>
           <input id="route-name" type="text" required placeholder="Stripe billing"
-            class="h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12.5px] text-white placeholder-[#52525b] focus:border-[#71717a] focus:outline-none" />
+            class="field h-8 w-full rounded-md px-2.5 text-[12.5px]" />
         </div>
         <div>
-          <label class="mb-1 block text-[12px] font-medium text-[#d4d4d8]">Route key <span class="font-normal text-[#6b6b76]">(optional)</span></label>
+          <label class="mb-1 block text-[12px] font-medium text-sec">Route key <span class="font-normal text-subtle">(optional)</span></label>
           <input id="route-key" type="text" placeholder="auto-generated slug" pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
-            class="mono h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12px] text-white placeholder-[#52525b] focus:border-[#71717a] focus:outline-none" />
+            class="field mono h-8 w-full rounded-md px-2.5 text-[12px]" />
         </div>
         <div>
-          <label class="mb-1 block text-[12px] font-medium text-[#d4d4d8]">Target URL</label>
+          <label class="mb-1 block text-[12px] font-medium text-sec">Target URL</label>
           <input id="route-target" type="url" required placeholder="https://example.com/webhooks"
-            class="mono h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12px] text-white placeholder-[#52525b] focus:border-[#71717a] focus:outline-none" />
+            class="field mono h-8 w-full rounded-md px-2.5 text-[12px]" />
         </div>
         <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="mb-1 block text-[12px] font-medium text-[#d4d4d8]">Max retries</label>
+            <label class="mb-1 block text-[12px] font-medium text-sec">Max retries</label>
             <input id="route-max-retries" type="number" min="0" max="20" value="5"
-              class="tnum h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12.5px] text-white focus:border-[#71717a] focus:outline-none" />
+              class="field tnum h-8 w-full rounded-md px-2.5 text-[12.5px]" />
           </div>
           <div class="col-span-2">
-            <label class="mb-1 block text-[12px] font-medium text-[#d4d4d8]">Signing secret <span class="font-normal text-[#6b6b76]">(optional)</span></label>
+            <label class="mb-1 block text-[12px] font-medium text-sec">Signing secret <span class="font-normal text-subtle">(optional)</span></label>
             <input id="route-secret" type="password" placeholder="whsec_..."
-              class="mono h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12px] text-white placeholder-[#52525b] focus:border-[#71717a] focus:outline-none" />
+              class="field mono h-8 w-full rounded-md px-2.5 text-[12px]" />
           </div>
         </div>
-        <div id="route-error" class="hidden rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-300"></div>
+        <div id="route-error" class="sig-fail hidden rounded-md px-3 py-2 text-[12px]"></div>
         <div class="flex justify-end gap-2 pt-2">
           <button id="route-modal-cancel" type="button"
-            class="rounded-md border hairline px-3 py-1.5 text-[12px] text-[#a1a1aa] hover:text-white transition">Cancel</button>
+            class="ghost-btn rounded-md px-3 py-1.5 text-[12px] transition">Cancel</button>
           <button id="route-submit-btn" type="submit"
-            class="rounded-md bg-[#ededef] px-3.5 py-1.5 text-[12px] font-medium text-[#0b0b0c] hover:bg-white disabled:opacity-50 transition">Create route</button>
+            class="primary-btn rounded-md px-3.5 py-1.5 text-[12px] font-medium disabled:opacity-50 transition">Create route</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- API Key Modal -->
-  <div id="api-key-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
-    <div class="w-full max-w-[380px] rounded-lg border hairline-strong bg-[#111113] shadow-2xl">
+  <div id="api-key-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="modal-panel w-full max-w-[380px] rounded-lg shadow-2xl">
       <div class="flex items-center justify-between border-b hairline px-5 py-3.5">
-        <h3 class="text-[13.5px] font-semibold text-white">API key</h3>
-        <button id="api-key-close" type="button" class="text-[#6b6b76] hover:text-white">
+        <h3 class="text-[13.5px] font-semibold text-strong">API key</h3>
+        <button id="api-key-close" type="button" class="text-subtle hover:text-strong">
           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
       <form id="api-key-form" class="space-y-3.5 p-5">
-        <p class="text-[12px] leading-relaxed text-[#9a9aa4]">
-          Provide <code class="mono text-[#ededef]">HOOKPULSE_API_KEY</code> when auth is enabled on the server. Stored only in this browser.
+        <p class="text-[12px] leading-relaxed text-muted">
+          Provide <code class="mono text-main">HOOKPULSE_API_KEY</code> when auth is enabled on the server. Stored only in this browser.
         </p>
         <input id="api-key-input" type="password" placeholder="Enter key…"
-          class="mono h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12px] text-white placeholder-[#52525b] focus:border-[#71717a] focus:outline-none" />
+          class="field mono h-8 w-full rounded-md px-2.5 text-[12px]" />
         <div class="flex items-center justify-between pt-1">
-          <button id="api-key-clear" type="button" class="text-[12px] text-[#6b6b76] hover:text-rose-400 transition">Clear</button>
+          <button id="api-key-clear" type="button" class="text-[12px] text-subtle hover:text-rose-500 transition">Clear</button>
           <div class="flex gap-2">
-            <button id="api-key-cancel" type="button" class="rounded-md border hairline px-3 py-1.5 text-[12px] text-[#a1a1aa] hover:text-white transition">Cancel</button>
-            <button type="submit" class="rounded-md bg-[#ededef] px-3.5 py-1.5 text-[12px] font-medium text-[#0b0b0c] hover:bg-white transition">Save</button>
+            <button id="api-key-cancel" type="button" class="ghost-btn rounded-md px-3 py-1.5 text-[12px] transition">Cancel</button>
+            <button type="submit" class="primary-btn rounded-md px-3.5 py-1.5 text-[12px] font-medium transition">Save</button>
           </div>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Minimal Notice Bar -->
+  <!-- Notice Bar -->
   <div id="toast-root" class="pointer-events-none fixed bottom-4 right-4 z-[60] flex flex-col gap-1.5"></div>
 
   <script>
@@ -422,6 +605,13 @@
 
     const $ = (id) => document.getElementById(id);
 
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      const next = current === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('hookpulse_theme', next);
+    }
+
     function esc(val) {
       if (val === null || val === undefined) return '';
       return String(val)
@@ -434,11 +624,16 @@
 
     function notice(text, isError = false) {
       const el = document.createElement('div');
-      el.className = `rounded-md border px-3 py-2 text-[12px] font-medium shadow-lg transition-opacity duration-200 ${
-        isError
-          ? 'border-rose-500/30 bg-[#1a1012] text-rose-200'
-          : 'border-[#2f2f36] bg-[#16161a] text-[#ededef]'
-      }`;
+      el.className = 'rounded-md border px-3 py-2 text-[12px] font-medium shadow-lg transition-opacity duration-200';
+      if (isError) {
+        el.style.background = 'var(--toast-err-bg)';
+        el.style.color = 'var(--toast-err-fg)';
+        el.style.borderColor = 'var(--sig-fail-line)';
+      } else {
+        el.style.background = 'var(--panel)';
+        el.style.color = 'var(--fg)';
+        el.style.borderColor = 'var(--line-strong)';
+      }
       el.textContent = text;
       $('toast-root').appendChild(el);
       setTimeout(() => {
@@ -470,31 +665,31 @@
 
     function statusDot(status) {
       const meta = {
-        DELIVERED:   { dot: 'bg-emerald-400', text: 'text-[#d4d4d8]', label: 'Delivered' },
-        RETRYING:    { dot: 'bg-amber-400',   text: 'text-[#f5b942]', label: 'Retrying' },
-        PENDING:     { dot: 'bg-sky-400',     text: 'text-[#7dd3fc]', label: 'Pending' },
-        DEAD_LETTER: { dot: 'bg-rose-400',    text: 'text-[#f87171]', label: 'Dead letter' }
-      }[status] || { dot: 'bg-zinc-500', text: 'text-[#a1a1aa]', label: status };
-      return `<span class="inline-flex items-center gap-1.5 text-[12px] font-medium ${meta.text}">
-        <span class="h-1.5 w-1.5 rounded-full ${meta.dot}"></span>${esc(meta.label)}
+        DELIVERED:   { dot: '#10b981', color: 'var(--fg-sec)',          label: 'Delivered' },
+        RETRYING:    { dot: '#f59e0b', color: 'var(--accent-retrying)', label: 'Retrying' },
+        PENDING:     { dot: '#0ea5e9', color: 'var(--accent-pending)',  label: 'Pending' },
+        DEAD_LETTER: { dot: '#f43f5e', color: 'var(--accent-dead)',     label: 'Dead letter' }
+      }[status] || { dot: '#71717a', color: 'var(--fg-muted)', label: status };
+      return `<span class="inline-flex items-center gap-1.5 text-[12px] font-medium" style="color:${meta.color}">
+        <span class="h-1.5 w-1.5 rounded-full" style="background:${meta.dot}"></span>${esc(meta.label)}
       </span>`;
     }
 
     function httpLabel(code) {
-      if (code === null || code === undefined) return `<span class="mono text-[12px] text-[#52525b]">—</span>`;
-      const cls = code >= 200 && code < 300 ? 'text-emerald-400'
-                : code >= 400 && code < 500 ? 'text-amber-400'
-                : code >= 500 ? 'text-rose-400'
-                : 'text-[#a1a1aa]';
-      return `<span class="mono text-[12px] font-medium ${cls}">${code}</span>`;
+      if (code === null || code === undefined) return `<span class="mono text-[12px] text-subtle">—</span>`;
+      const color = code >= 200 && code < 300 ? 'var(--accent-http-ok)'
+                  : code >= 400 && code < 500 ? 'var(--accent-retrying)'
+                  : code >= 500 ? 'var(--accent-dead)'
+                  : 'var(--fg-muted)';
+      return `<span class="mono text-[12px] font-medium" style="color:${color}">${code}</span>`;
     }
 
     function sigTag(valid, provider) {
       if (valid === null || valid === undefined) return '';
       const title = `${provider ? provider.toUpperCase() : 'HMAC'} signature ${valid ? 'verified' : 'failed'}`;
       return valid
-        ? `<span class="mono rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-300" title="${esc(title)}">sig ok</span>`
-        : `<span class="mono rounded border border-rose-500/25 bg-rose-500/10 px-1.5 py-0.5 text-[10px] text-rose-300" title="${esc(title)}">sig fail</span>`;
+        ? `<span class="sig-ok mono rounded px-1.5 py-0.5 text-[10px]" title="${esc(title)}">sig ok</span>`
+        : `<span class="sig-fail mono rounded px-1.5 py-0.5 text-[10px]" title="${esc(title)}">sig fail</span>`;
     }
 
     function relativeTime(iso) {
@@ -512,7 +707,7 @@
     }
 
     function formatJsonHtml(raw) {
-      if (!raw) return '<span class="text-[#52525b]">(empty body)</span>';
+      if (!raw) return '<span class="text-subtle">(empty body)</span>';
       let pretty = raw;
       try {
         pretty = JSON.stringify(JSON.parse(raw), null, 2);
@@ -555,12 +750,8 @@
       const isEvents = name === 'events';
       $('view-events').classList.toggle('hidden', !isEvents);
       $('view-routes').classList.toggle('hidden', isEvents);
-      $('nav-events').className = isEvents
-        ? 'rounded-md px-2.5 py-1 text-[12.5px] font-medium text-white bg-[#1a1a1f] transition'
-        : 'rounded-md px-2.5 py-1 text-[12.5px] font-medium text-[#9a9aa4] hover:text-white transition';
-      $('nav-routes').className = !isEvents
-        ? 'rounded-md px-2.5 py-1 text-[12.5px] font-medium text-white bg-[#1a1a1f] transition'
-        : 'rounded-md px-2.5 py-1 text-[12.5px] font-medium text-[#9a9aa4] hover:text-white transition';
+      $('nav-events').classList.toggle('is-active', isEvents);
+      $('nav-routes').classList.toggle('is-active', !isEvents);
     }
 
     async function loadStats() {
@@ -586,8 +777,8 @@
 
       const tbody = $('routes-tbody');
       if (!routes.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-12 text-center text-[12.5px] text-[#6b6b76]">
-          No routes configured yet. <button type="button" onclick="openRouteModal()" class="text-[#ededef] underline underline-offset-2">Create your first route</button>.
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-12 text-center text-[12.5px] text-subtle">
+          No routes configured yet. <button type="button" onclick="openRouteModal()" class="text-main underline underline-offset-2">Create your first route</button>.
         </td></tr>`;
         return;
       }
@@ -595,29 +786,29 @@
       tbody.innerHTML = routes.map(r => {
         const ingest = `${API_BASE}/ingest/${r.routeKey}`;
         return `
-          <tr class="hover:bg-[#17171a] transition">
+          <tr class="row-hover transition">
             <td class="px-4 py-3">
-              <div class="flex items-center gap-2 font-medium text-[#ededef]">
-                <span class="h-1.5 w-1.5 rounded-full ${r.active ? 'bg-emerald-400' : 'bg-zinc-600'}"></span>
+              <div class="flex items-center gap-2 font-medium text-main">
+                <span class="h-1.5 w-1.5 rounded-full" style="background:${r.active ? '#10b981' : '#71717a'}"></span>
                 ${esc(r.name)}
               </div>
-              <div class="mono mt-0.5 text-[11px] text-[#6b6b76]">${esc(r.routeKey)}</div>
+              <div class="mono mt-0.5 text-[11px] text-subtle">${esc(r.routeKey)}</div>
             </td>
             <td class="px-4 py-3">
               <div class="flex items-center gap-2">
-                <code class="mono max-w-[280px] truncate text-[11.5px] text-[#d4d4d8]" title="${esc(ingest)}">${esc(ingest)}</code>
+                <code class="mono max-w-[280px] truncate text-[11.5px] text-sec" title="${esc(ingest)}">${esc(ingest)}</code>
                 <button type="button" onclick="copyBtnText('${esc(ingest)}', this)"
-                  class="rounded border hairline px-1.5 py-0.5 text-[10.5px] text-[#9a9aa4] hover:border-[#3f3f46] hover:text-white transition">Copy</button>
+                  class="ghost-btn rounded px-1.5 py-0.5 text-[10.5px] transition">Copy</button>
               </div>
             </td>
             <td class="hide-sm px-4 py-3">
-              <code class="mono block max-w-[260px] truncate text-[11.5px] text-[#9a9aa4]" title="${esc(r.targetUrl)}">${esc(r.targetUrl)}</code>
+              <code class="mono block max-w-[260px] truncate text-[11.5px] text-muted" title="${esc(r.targetUrl)}">${esc(r.targetUrl)}</code>
             </td>
-            <td class="mono px-4 py-3 text-[12px] text-[#9a9aa4]">${r.maxRetries}</td>
-            <td class="px-4 py-3 text-[11.5px] ${r.hasSigningSecret ? 'text-emerald-400' : 'text-[#52525b]'}">${r.hasSigningSecret ? 'HMAC on' : 'Off'}</td>
+            <td class="mono px-4 py-3 text-[12px] text-muted">${r.maxRetries}</td>
+            <td class="px-4 py-3 text-[11.5px]" style="color:${r.hasSigningSecret ? 'var(--accent-http-ok)' : 'var(--fg-subtle)'}">${r.hasSigningSecret ? 'HMAC on' : 'Off'}</td>
             <td class="px-4 py-3 text-right">
               <button type="button" onclick="deleteRoute('${esc(r.id)}', '${esc(r.name)}')"
-                class="rounded px-2 py-1 text-[11.5px] text-[#6b6b76] hover:bg-rose-500/10 hover:text-rose-400 transition">Delete</button>
+                class="rounded px-2 py-1 text-[11.5px] text-subtle hover:bg-rose-500/10 hover:text-rose-500 transition">Delete</button>
             </td>
           </tr>
         `;
@@ -655,8 +846,8 @@
       const tbody = $('events-tbody');
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-14 text-center">
-          <div class="text-[13px] text-[#a1a1aa]">No matching webhook events</div>
-          <div class="mt-1 text-[12px] text-[#6b6b76]">POST a payload to any route's ingest URL to see it here.</div>
+          <div class="text-[13px] text-muted">No matching webhook events</div>
+          <div class="mt-1 text-[12px] text-subtle">POST a payload to any route's ingest URL to see it here.</div>
         </td></tr>`;
         return;
       }
@@ -665,21 +856,21 @@
         const latency = ev.lastLatencyMs !== null && ev.lastLatencyMs !== undefined ? `${ev.lastLatencyMs}ms` : '—';
         const shortId = ev.id.slice(0, 8);
         return `
-          <tr class="cursor-pointer hover:bg-[#17171a] transition" onclick="openInspector('${esc(ev.id)}')">
+          <tr class="row-hover cursor-pointer transition" onclick="openInspector('${esc(ev.id)}')">
             <td class="whitespace-nowrap px-4 py-2.5">${statusDot(ev.status)} ${sigTag(ev.signatureValid, ev.signatureProvider)}</td>
             <td class="px-4 py-2.5">
-              <div class="font-medium text-[#ededef]">${esc(ev.routeName)}</div>
+              <div class="font-medium text-main">${esc(ev.routeName)}</div>
             </td>
             <td class="hide-sm px-4 py-2.5">
-              <span class="mono text-[11.5px] text-[#6b6b76]" title="${esc(ev.id)}">${esc(shortId)}</span>
+              <span class="mono text-[11.5px] text-subtle" title="${esc(ev.id)}">${esc(shortId)}</span>
             </td>
             <td class="px-4 py-2.5">${httpLabel(ev.lastHttpStatus)}</td>
-            <td class="mono px-4 py-2.5 text-[12px] text-[#9a9aa4]">${ev.attemptCount}/${ev.maxRetries}</td>
-            <td class="mono px-4 py-2.5 text-right text-[12px] text-[#9a9aa4]">${esc(latency)}</td>
-            <td class="mono whitespace-nowrap px-4 py-2.5 text-right text-[11.5px] text-[#6b6b76]" title="${esc(new Date(ev.createdAt).toLocaleString())}">${esc(relativeTime(ev.createdAt))}</td>
+            <td class="mono px-4 py-2.5 text-[12px] text-muted">${ev.attemptCount}/${ev.maxRetries}</td>
+            <td class="mono px-4 py-2.5 text-right text-[12px] text-muted">${esc(latency)}</td>
+            <td class="mono whitespace-nowrap px-4 py-2.5 text-right text-[11.5px] text-subtle" title="${esc(new Date(ev.createdAt).toLocaleString())}">${esc(relativeTime(ev.createdAt))}</td>
             <td class="px-4 py-2.5 text-right">
               <button type="button" onclick="event.stopPropagation(); replayEvent('${esc(ev.id)}', this)"
-                class="rounded border hairline bg-[#141417] px-2 py-0.5 text-[11.5px] text-[#d4d4d8] hover:border-[#3f3f46] hover:bg-[#1f1f24] disabled:opacity-40 transition">
+                class="ghost-btn rounded px-2 py-0.5 text-[11.5px] disabled:opacity-40 transition">
                 Replay
               </button>
             </td>
@@ -732,7 +923,7 @@
       $('drawer-backdrop').classList.remove('hidden');
       $('inspector-drawer').classList.remove('translate-x-full');
       $('drawer-id').textContent = id;
-      $('drawer-body').innerHTML = `<div class="py-12 text-center text-[12px] text-[#6b6b76]">Loading…</div>`;
+      $('drawer-body').innerHTML = `<div class="py-12 text-center text-[12px] text-subtle">Loading…</div>`;
 
       try {
         const ev = await api(`/api/events/${id}`);
@@ -743,15 +934,15 @@
         $('drawer-attempts-count').textContent = (ev.attempts || []).length;
 
         $('drawer-meta').innerHTML = `
-          <div><span class="text-[#6b6b76]">Route</span><div class="mt-0.5 text-[#ededef]">${esc(ev.routeName)} <span class="mono text-[#6b6b76]">(${esc(ev.routeKey)})</span></div></div>
-          <div><span class="text-[#6b6b76]">Attempts</span><div class="mono mt-0.5 text-[#ededef]">${ev.attemptCount} / ${ev.maxRetries}</div></div>
-          <div class="col-span-2"><span class="text-[#6b6b76]">Target</span><div class="mono mt-0.5 truncate text-[#a1a1aa]" title="${esc(ev.targetUrl)}">${esc(ev.targetUrl)}</div></div>
-          ${ev.nextRetryAt ? `<div class="col-span-2"><span class="text-[#f5b942]">Next retry</span><div class="mono mt-0.5 text-[#f5b942]">${esc(new Date(ev.nextRetryAt).toLocaleString())}</div></div>` : ''}
+          <div><span class="text-subtle">Route</span><div class="mt-0.5 text-main">${esc(ev.routeName)} <span class="mono text-subtle">(${esc(ev.routeKey)})</span></div></div>
+          <div><span class="text-subtle">Attempts</span><div class="mono mt-0.5 text-main">${ev.attemptCount} / ${ev.maxRetries}</div></div>
+          <div class="col-span-2"><span class="text-subtle">Target</span><div class="mono mt-0.5 truncate text-muted" title="${esc(ev.targetUrl)}">${esc(ev.targetUrl)}</div></div>
+          ${ev.nextRetryAt ? `<div class="col-span-2"><span style="color:var(--accent-retrying)">Next retry</span><div class="mono mt-0.5" style="color:var(--accent-retrying)">${esc(new Date(ev.nextRetryAt).toLocaleString())}</div></div>` : ''}
         `;
 
         renderDrawerTab();
       } catch (err) {
-        $('drawer-body').innerHTML = `<div class="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-[12px] text-rose-300">${esc(err.message)}</div>`;
+        $('drawer-body').innerHTML = `<div class="sig-fail rounded-md p-3 text-[12px]">${esc(err.message)}</div>`;
       }
     }
 
@@ -760,56 +951,53 @@
       if (!ev) return;
 
       document.querySelectorAll('.drawer-tab').forEach(btn => {
-        const active = btn.dataset.dtab === state.drawerTab;
-        btn.className = active
-          ? 'drawer-tab border-b-2 border-white py-2.5 font-medium text-white'
-          : 'drawer-tab border-b-2 border-transparent py-2.5 font-medium text-[#6b6b76] hover:text-[#d4d4d8]';
+        btn.classList.toggle('is-active', btn.dataset.dtab === state.drawerTab);
       });
 
       const body = $('drawer-body');
       if (state.drawerTab === 'payload') {
         body.innerHTML = `
           <div class="mb-2 flex items-center justify-between">
-            <span class="text-[11px] font-medium uppercase tracking-wider text-[#6b6b76]">Raw payload</span>
+            <span class="text-[11px] font-medium uppercase tracking-wider text-subtle">Raw payload</span>
             <button type="button" onclick="copyBtnText(state.selectedEvent?.rawPayload || '', this)"
-              class="rounded border hairline px-2 py-0.5 text-[11px] text-[#9a9aa4] hover:text-white transition">Copy</button>
+              class="ghost-btn rounded px-2 py-0.5 text-[11px] transition">Copy</button>
           </div>
-          <pre class="mono overflow-x-auto rounded-md border hairline bg-[#0b0b0c] p-4 text-[12px] leading-[1.6]">${formatJsonHtml(ev.rawPayload)}</pre>
+          <pre class="surface-code mono overflow-x-auto rounded-md p-4 text-[12px] leading-[1.6]">${formatJsonHtml(ev.rawPayload)}</pre>
         `;
       } else if (state.drawerTab === 'headers') {
         const entries = Object.entries(ev.headers || {});
         body.innerHTML = entries.length
           ? `<div class="overflow-hidden rounded-md border hairline">
                <table class="w-full text-left text-[12px]">
-                 <tbody class="divide-y divide-[#1c1c21]">
+                 <tbody class="row-divider">
                    ${entries.map(([k, v]) => `
                      <tr>
-                       <td class="mono w-[38%] bg-[#0e0e10] px-3 py-2 align-top text-[#a5b4fc] break-all">${esc(k)}</td>
-                       <td class="mono px-3 py-2 text-[#d4d4d8] break-all">${esc(v)}</td>
+                       <td class="surface-meta mono w-[38%] px-3 py-2 align-top break-all" style="color:var(--json-key)">${esc(k)}</td>
+                       <td class="mono px-3 py-2 text-sec break-all">${esc(v)}</td>
                      </tr>`).join('')}
                  </tbody>
                </table>
              </div>`
-          : `<p class="text-[12px] text-[#6b6b76]">No headers recorded.</p>`;
+          : `<p class="text-[12px] text-subtle">No headers recorded.</p>`;
       } else {
         const attempts = ev.attempts || [];
         body.innerHTML = attempts.length
           ? `<div class="space-y-3">
                ${attempts.map((a, idx) => `
-                 <div class="rounded-md border hairline bg-[#0e0e10] p-3.5">
+                 <div class="surface-meta rounded-md border hairline p-3.5">
                    <div class="flex items-center justify-between gap-2">
                      <div class="flex items-center gap-2.5">
-                       <span class="mono text-[11.5px] text-[#9a9aa4]">#${attempts.length - idx}</span>
+                       <span class="mono text-[11.5px] text-muted">#${attempts.length - idx}</span>
                        ${httpLabel(a.httpStatus)}
-                       <span class="mono text-[11.5px] text-[#6b6b76]">${a.latencyMs}ms</span>
+                       <span class="mono text-[11.5px] text-subtle">${a.latencyMs}ms</span>
                      </div>
-                     <span class="mono text-[11px] text-[#6b6b76]">${esc(new Date(a.attemptedAt).toLocaleString())}</span>
+                     <span class="mono text-[11px] text-subtle">${esc(new Date(a.attemptedAt).toLocaleString())}</span>
                    </div>
-                   ${a.errorMessage ? `<div class="mono mt-2 rounded bg-rose-500/10 px-2.5 py-1.5 text-[11.5px] text-rose-300">${esc(a.errorMessage)}</div>` : ''}
-                   ${a.responseBody ? `<pre class="mono mt-2 max-h-44 overflow-auto rounded border hairline bg-[#0b0b0c] p-2.5 text-[11.5px] leading-relaxed">${formatJsonHtml(a.responseBody)}</pre>` : ''}
+                   ${a.errorMessage ? `<div class="sig-fail mono mt-2 rounded px-2.5 py-1.5 text-[11.5px]">${esc(a.errorMessage)}</div>` : ''}
+                   ${a.responseBody ? `<pre class="surface-code mono mt-2 max-h-44 overflow-auto rounded p-2.5 text-[11.5px] leading-relaxed">${formatJsonHtml(a.responseBody)}</pre>` : ''}
                  </div>`).join('')}
              </div>`
-          : `<p class="text-[12px] text-[#6b6b76]">No delivery attempts yet.</p>`;
+          : `<p class="text-[12px] text-subtle">No delivery attempts yet.</p>`;
       }
     }
 
@@ -846,6 +1034,7 @@
     }
 
     // Bindings
+    $('btn-theme').addEventListener('click', toggleTheme);
     $('btn-new-route').addEventListener('click', openRouteModal);
     $('route-modal-close').addEventListener('click', closeRouteModal);
     $('route-modal-cancel').addEventListener('click', closeRouteModal);
@@ -887,11 +1076,7 @@
       btn.addEventListener('click', () => {
         state.statusFilter = btn.dataset.status;
         state.page = 0;
-        document.querySelectorAll('.status-tab').forEach(b => {
-          b.className = b === btn
-            ? 'status-tab rounded-md bg-[#1a1a1f] px-2.5 py-1 text-[12px] font-medium text-white transition'
-            : 'status-tab rounded-md px-2.5 py-1 text-[12px] font-medium text-[#9a9aa4] hover:text-white transition';
-        });
+        document.querySelectorAll('.status-tab').forEach(b => b.classList.toggle('is-active', b === btn));
         loadEvents();
       });
     });
@@ -908,7 +1093,7 @@
 
     $('btn-live').addEventListener('click', () => {
       state.live = !state.live;
-      $('live-dot').className = state.live ? 'h-1.5 w-1.5 rounded-full bg-emerald-400' : 'h-1.5 w-1.5 rounded-full bg-zinc-500';
+      $('live-dot').className = state.live ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-zinc-500';
       $('live-label').textContent = state.live ? 'Live' : 'Paused';
     });
 
@@ -953,6 +1138,7 @@
       if (e.key === '/') { e.preventDefault(); $('search-input').focus(); }
       else if (e.key === 'r' || e.key === 'R') { refreshAll(); }
       else if (e.key === 'n' || e.key === 'N') { openRouteModal(); }
+      else if (e.key === 't' || e.key === 'T') { toggleTheme(); }
     });
 
     refreshAll();
