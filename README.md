@@ -18,6 +18,7 @@ HookPulse accepts incoming webhooks immediately with `200 OK` (so providers like
 - **HMAC signature verification:** When a route has a `signingSecret`, HookPulse verifies incoming signatures using constant-time HMAC-SHA256 for **Stripe** (`Stripe-Signature`), **Razorpay** (`X-Razorpay-Signature`), **GitHub** (`X-Hub-Signature-256`), **Wise** (`X-Wise-Signature`), and generic headers (`X-Signature-SHA256` / `X-HookPulse-Signature`). Invalid signatures are saved with `SIG FAIL` (`DEAD_LETTER`) and rejected with `401 Unauthorized` without forwarding.
 - **SSRF guardrails:** Rejects routes and outbound deliveries targeting loopback, private RFC1918, link-local (`169.254.169.254`), CGNAT, or IPv6 unique-local addresses, and disables HTTP redirects (`HOOKPULSE_ALLOW_PRIVATE_TARGETS=false` by default).
 - **Optional API key auth:** Set `HOOKPULSE_API_KEY` to protect `/api/**` with `X-API-Key` or `Authorization: Bearer <key>` while keeping `/ingest/**` public for providers. The dashboard prompts for the key on `401` and saves it locally.
+- **GitHub Actions CI:** Runs `./mvnw test` and verifies the Docker image build on every push and pull request.
 - **OpenAPI / Swagger UI:** Interactive API docs at `/swagger-ui.html`.
 
 ---
@@ -211,7 +212,9 @@ This MVP is intended for local and internal use. Before exposing it publicly, re
 
 ## Roadmap
 
-- GitHub Actions CI workflow
+- Persistent webhook signature verification audit log & replay filters
+- OIDC / SSO option for multi-user teams
+- Outbound rate limiting per route
 
 ## Contributing
 
