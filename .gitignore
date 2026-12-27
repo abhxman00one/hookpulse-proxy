@@ -1,0 +1,23 @@
+# Environment
+.env
+.env.*
+!.env.example
+*.local
+
+# Java / Maven
+backend/target/
+*.class
+*.jar
+*.war
+*.log
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store

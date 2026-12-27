@@ -1,0 +1,33 @@
+server:
+  port: ${SERVER_PORT:9081}
+
+spring:
+  application:
+    name: hookpulse-backend
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:hookpulse}
+    username: ${DB_USER:hookpulse}
+    password: ${DB_PASSWORD:hookpulse}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+hookpulse:
+  http:
+    connect-timeout-ms: ${HOOKPULSE_HTTP_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${HOOKPULSE_HTTP_READ_TIMEOUT_MS:15000}
+    write-timeout-ms: ${HOOKPULSE_HTTP_WRITE_TIMEOUT_MS:15000}
+  retry:
+    default-max-retries: ${HOOKPULSE_DEFAULT_MAX_RETRIES:5}
+    poll-interval-ms: ${HOOKPULSE_RETRY_POLL_INTERVAL_MS:10000}
