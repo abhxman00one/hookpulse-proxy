@@ -63,6 +63,7 @@ public class DeliveryService {
     private final WebhookEventRepository eventRepository;
     private final DeliveryAttemptRepository attemptRepository;
     private final TransactionTemplate transactionTemplate;
+    private final TargetUrlValidator targetUrlValidator;
 
     @Async("deliveryExecutor")
     public void deliverAsync(UUID eventId) {
@@ -100,24 +101,28 @@ public class DeliveryService {
             throw new ResourceNotFoundException("Event not found: " + eventId);
         }
 
-        Request request = buildRequest(target);
-
         long startNanos = System.nanoTime();
         Integer httpStatus = null;
         String responseBody = null;
         String errorMessage = null;
         boolean success = false;
 
-        try (Response response = okHttpClient.newCall(request).execute()) {
-            httpStatus = response.code();
-            success = response.isSuccessful();
-            ResponseBody body = response.body();
-            if (body != null) {
-                responseBody = readTruncated(body);
+        try {
+            targetUrlValidator.validate(target.targetUrl());
+            Request request = buildRequest(target);
+            try (Response response = okHttpClient.newCall(request).execute()) {
+                httpStatus = response.code();
+                success = response.isSuccessful();
+                ResponseBody body = response.body();
+                if (body != null) {
+                    responseBody = readTruncated(body);
+                }
+                if (!success) {
+                    errorMessage = "Target returned HTTP " + httpStatus;
+                }
             }
-            if (!success) {
-                errorMessage = "Target returned HTTP " + httpStatus;
-            }
+        } catch (IllegalArgumentException ex) {
+            errorMessage = ex.getMessage();
         } catch (IOException ex) {
             errorMessage = ex.getClass().getSimpleName() + ": " + ex.getMessage();
         }

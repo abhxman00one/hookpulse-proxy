@@ -31,3 +31,5 @@ hookpulse:
   retry:
     default-max-retries: ${HOOKPULSE_DEFAULT_MAX_RETRIES:5}
     poll-interval-ms: ${HOOKPULSE_RETRY_POLL_INTERVAL_MS:10000}
+  security:
+    allow-private-targets: ${HOOKPULSE_ALLOW_PRIVATE_TARGETS:false}

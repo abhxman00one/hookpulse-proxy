@@ -25,6 +25,7 @@ public class RouteService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final WebhookRouteRepository routeRepository;
+    private final TargetUrlValidator targetUrlValidator;
 
     @Value("${hookpulse.retry.default-max-retries:5}")
     private int defaultMaxRetries;
@@ -39,6 +40,9 @@ public class RouteService {
 
     @Transactional
     public RouteResponse createRoute(CreateRouteRequest request) {
+        String targetUrl = request.targetUrl().trim();
+        targetUrlValidator.validate(targetUrl);
+
         String routeKey = (request.routeKey() == null || request.routeKey().isBlank())
                 ? generateUniqueRouteKey(request.name())
                 : request.routeKey().trim().toLowerCase(Locale.ROOT);
@@ -55,7 +59,7 @@ public class RouteService {
         WebhookRoute route = WebhookRoute.builder()
                 .name(request.name().trim())
                 .routeKey(routeKey)
-                .targetUrl(request.targetUrl().trim())
+                .targetUrl(targetUrl)
                 .signingSecret(secret)
                 .maxRetries(maxRetries)
                 .active(true)

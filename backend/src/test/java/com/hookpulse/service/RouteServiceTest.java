@@ -26,6 +26,9 @@ class RouteServiceTest {
     @Mock
     private WebhookRouteRepository routeRepository;
 
+    @Mock
+    private TargetUrlValidator targetUrlValidator;
+
     @InjectMocks
     private RouteService routeService;
 

@@ -21,6 +21,8 @@ public class HttpClientConfig {
                 .readTimeout(Duration.ofMillis(readTimeoutMs))
                 .writeTimeout(Duration.ofMillis(writeTimeoutMs))
                 .retryOnConnectionFailure(false)
+                .followRedirects(false)
+                .followSslRedirects(false)
                 .build();
     }
 }

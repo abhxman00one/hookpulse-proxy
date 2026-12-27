@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DeliveryServiceTest {
 
-    private final DeliveryService deliveryService = new DeliveryService(null, null, null, null);
+    private final DeliveryService deliveryService = new DeliveryService(null, null, null, null, null);
 
     @Test
     void computesExpectedExponentialBackoffSchedule() {
