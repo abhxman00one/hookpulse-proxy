@@ -12,6 +12,7 @@ HookPulse accepts incoming webhooks immediately with `200 OK` (so providers like
 - **Async forwarding:** Delivers webhooks outside database transactions using a bounded `ThreadPoolTaskExecutor` and `OkHttpClient` with configurable timeouts.
 - **Safe header & body handling:** Strips hop-by-hop headers, skips malformed headers cleanly, adds `X-HookPulse-Event-Id` / `X-HookPulse-Attempt`, and streams response bodies with a 16 KB cap.
 - **Exponential backoff retries:** Automatically schedules failed deliveries (`30s -> 2m -> 10m -> 30m -> 1h`) and moves exhausted events to `DEAD_LETTER`.
+- **Multi-instance safe polling:** `RetryScheduler` claims due events atomically with PostgreSQL `FOR UPDATE SKIP LOCKED`, marks them `PENDING`, and dispatches after commit so multiple replicas never double-send.
 - **1-click replay:** Re-send any webhook immediately via the dashboard or `POST /api/events/{id}/replay`.
 - **Dark-mode dashboard:** Live 5s auto-refresh, KPI summary, route/status filters, copyable ingest URLs, JSON inspector drawer, and attempt timeline.
 - **HMAC signature verification:** When a route has a `signingSecret`, HookPulse verifies incoming signatures using constant-time HMAC-SHA256 for **Stripe** (`Stripe-Signature`), **Razorpay** (`X-Razorpay-Signature`), **GitHub** (`X-Hub-Signature-256`), **Wise** (`X-Wise-Signature`), and generic headers (`X-Signature-SHA256` / `X-HookPulse-Signature`). Invalid signatures are saved with `SIG FAIL` (`DEAD_LETTER`) and rejected with `401 Unauthorized` without forwarding.
@@ -210,7 +211,6 @@ This MVP is intended for local and internal use. Before exposing it publicly, re
 
 ## Roadmap
 
-- Multi-instance safe retry locking (`FOR UPDATE SKIP LOCKED` or ShedLock)
 - GitHub Actions CI workflow
 
 ## Contributing
