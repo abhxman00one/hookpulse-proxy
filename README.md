@@ -18,6 +18,8 @@ HookPulse accepts incoming webhooks immediately with `200 OK` (so providers like
 - **HMAC signature verification:** When a route has a `signingSecret`, HookPulse verifies incoming signatures using constant-time HMAC-SHA256 for **Stripe** (`Stripe-Signature`), **Razorpay** (`X-Razorpay-Signature`), **GitHub** (`X-Hub-Signature-256`), **Wise** (`X-Wise-Signature`), and generic headers (`X-Signature-SHA256` / `X-HookPulse-Signature`). Invalid signatures are saved with `SIG FAIL` (`DEAD_LETTER`) and rejected with `401 Unauthorized` without forwarding.
 - **SSRF guardrails:** Rejects routes and outbound deliveries targeting loopback, private RFC1918, link-local (`169.254.169.254`), CGNAT, or IPv6 unique-local addresses, and disables HTTP redirects (`HOOKPULSE_ALLOW_PRIVATE_TARGETS=false` by default).
 - **Optional API key auth:** Set `HOOKPULSE_API_KEY` to protect `/api/**` with `X-API-Key` or `Authorization: Bearer <key>` while keeping `/ingest/**` public for providers. The dashboard prompts for the key on `401` and saves it locally.
+- **Dead-letter alerts:** Optionally set `HOOKPULSE_DEAD_LETTER_WEBHOOK_URL` to notify Slack, Discord, or any webhook receiver when an event moves to `DEAD_LETTER`.
+- **Health endpoint:** Spring Boot Actuator exposes `/actuator/health` for Docker and Kubernetes readiness probes.
 - **GitHub Actions CI:** Runs `./mvnw test` and verifies the Docker image build on every push and pull request.
 - **OpenAPI / Swagger UI:** Interactive API docs at `/swagger-ui.html`.
 
@@ -136,6 +138,7 @@ All settings can be overridden with environment variables (see [`.env.example`](
 | `HOOKPULSE_RETRY_POLL_INTERVAL_MS` | `10000` | Delay between `RetryScheduler` polls (ms) |
 | `HOOKPULSE_ALLOW_PRIVATE_TARGETS` | `false` | Set `true` only for local dev to allow forwarding to `localhost`/private IPs |
 | `HOOKPULSE_API_KEY` | *(blank)* | Optional API key to protect `/api/**` (`X-API-Key` or `Bearer` token) |
+| `HOOKPULSE_DEAD_LETTER_WEBHOOK_URL` | *(blank)* | Optional Slack/Discord/webhook URL notified on `DEAD_LETTER` |
 
 ---
 

@@ -17,6 +17,8 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
@@ -64,6 +66,7 @@ public class DeliveryService {
     private final DeliveryAttemptRepository attemptRepository;
     private final TransactionTemplate transactionTemplate;
     private final TargetUrlValidator targetUrlValidator;
+    private final DeadLetterAlertService deadLetterAlertService;
 
     @Async("deliveryExecutor")
     public void deliverAsync(UUID eventId) {
@@ -141,10 +144,12 @@ public class DeliveryService {
             int nextAttemptCount = event.getAttemptCount() + 1;
             event.setAttemptCount(nextAttemptCount);
 
+            boolean becameDeadLetter = false;
             if (finalSuccess) {
                 event.setStatus(EventStatus.DELIVERED);
                 event.setNextRetryAt(null);
             } else if (nextAttemptCount >= event.getRoute().getMaxRetries()) {
+                becameDeadLetter = event.getStatus() != EventStatus.DEAD_LETTER;
                 event.setStatus(EventStatus.DEAD_LETTER);
                 event.setNextRetryAt(null);
             } else {
@@ -164,6 +169,24 @@ public class DeliveryService {
                     .build();
 
             DeliveryAttempt savedAttempt = attemptRepository.save(attempt);
+
+            if (becameDeadLetter) {
+                UUID deadEventId = event.getId();
+                String routeKey = event.getRoute().getRouteKey();
+                Runnable alert = () -> deadLetterAlertService.notifyDeadLetter(
+                        deadEventId, routeKey, nextAttemptCount, finalStatus, finalError
+                );
+                if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            alert.run();
+                        }
+                    });
+                } else {
+                    alert.run();
+                }
+            }
 
             log.info("Delivered event {} (replay={}, attempt={}/{}): status={}, http={}, latency={}ms",
                     event.getId(), manualReplay, nextAttemptCount, event.getRoute().getMaxRetries(),

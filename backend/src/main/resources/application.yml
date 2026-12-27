@@ -23,6 +23,15 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
 hookpulse:
   http:
     connect-timeout-ms: ${HOOKPULSE_HTTP_CONNECT_TIMEOUT_MS:5000}
@@ -34,3 +43,5 @@ hookpulse:
   security:
     allow-private-targets: ${HOOKPULSE_ALLOW_PRIVATE_TARGETS:false}
     api-key: ${HOOKPULSE_API_KEY:}
+  alerts:
+    dead-letter-webhook-url: ${HOOKPULSE_DEAD_LETTER_WEBHOOK_URL:}

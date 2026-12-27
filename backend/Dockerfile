@@ -22,4 +22,7 @@ COPY --from=build /app/target/*.jar app.jar
 ENV SERVER_PORT=9081
 EXPOSE 9081
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:9081/actuator/health | grep -q '"status":"UP"' || exit 1
+
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
