@@ -33,3 +33,4 @@ hookpulse:
     poll-interval-ms: ${HOOKPULSE_RETRY_POLL_INTERVAL_MS:10000}
   security:
     allow-private-targets: ${HOOKPULSE_ALLOW_PRIVATE_TARGETS:false}
+    api-key: ${HOOKPULSE_API_KEY:}

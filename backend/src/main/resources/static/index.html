@@ -80,6 +80,14 @@
           <span id="refresh-label">Live 5s</span>
         </button>
 
+        <button id="btn-api-key" type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-surface-900 px-2.5 py-2 text-xs text-zinc-300 transition hover:border-zinc-700 hover:text-white"
+          title="Configure API Key">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a4 4 0 11-8 0 4 4 0 018 0zM9.5 11L3 17.5V21h3.5l2-2v-2h2l2-2" />
+          </svg>
+        </button>
+
         <a href="/swagger-ui.html" target="_blank" rel="noopener noreferrer"
           class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-surface-900 px-2.5 py-2 text-xs text-zinc-300 transition hover:border-zinc-700 hover:text-white"
           title="Open Swagger / OpenAPI Docs">
@@ -271,6 +279,35 @@
     </div>
   </div>
 
+  <!-- API Key Modal -->
+  <div id="api-key-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-xl border border-zinc-800 bg-surface-900 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
+        <h3 class="text-sm font-semibold text-white">API Key Required</h3>
+        <button id="api-key-close-btn" type="button" class="text-zinc-400 hover:text-white">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="api-key-form" class="space-y-4 p-5">
+        <p class="text-xs text-zinc-400">Enter the server's <span class="mono text-zinc-200">HOOKPULSE_API_KEY</span> to access the dashboard API. It is stored locally in your browser.</p>
+        <input id="api-key-input" type="password" placeholder="Paste API key..."
+          class="mono w-full rounded-lg border border-zinc-700 bg-surface-850 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none" />
+        <div class="flex items-center justify-between pt-1">
+          <button id="api-key-clear-btn" type="button"
+            class="text-xs text-zinc-500 transition hover:text-rose-400">Clear key</button>
+          <div class="flex gap-2">
+            <button id="api-key-cancel-btn" type="button"
+              class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800">Cancel</button>
+            <button type="submit"
+              class="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-500">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2"></div>
 
@@ -316,7 +353,16 @@
     }
 
     async function apiFetch(path, options = {}) {
-      const res = await fetch(`${API_BASE}${path}`, options);
+      const headers = new Headers(options.headers || {});
+      const apiKey = localStorage.getItem('hookpulse_api_key');
+      if (apiKey) {
+        headers.set('X-API-Key', apiKey);
+      }
+      const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+      if (res.status === 401) {
+        openApiKeyModal();
+        throw new Error('Unauthorized — please enter a valid API key');
+      }
       if (!res.ok) {
         let msg = `HTTP ${res.status}`;
         try {
@@ -667,6 +713,18 @@
       $('route-modal').classList.remove('flex');
     }
 
+    function openApiKeyModal() {
+      $('api-key-input').value = localStorage.getItem('hookpulse_api_key') || '';
+      $('api-key-modal').classList.remove('hidden');
+      $('api-key-modal').classList.add('flex');
+      $('api-key-input').focus();
+    }
+
+    function closeApiKeyModal() {
+      $('api-key-modal').classList.add('hidden');
+      $('api-key-modal').classList.remove('flex');
+    }
+
     function startAutoRefresh() {
       if (state.refreshTimer) clearInterval(state.refreshTimer);
       state.refreshTimer = setInterval(() => {
@@ -679,6 +737,25 @@
 
     // Event listeners
     $('btn-new-route').addEventListener('click', openModal);
+    $('btn-api-key').addEventListener('click', openApiKeyModal);
+    $('api-key-close-btn').addEventListener('click', closeApiKeyModal);
+    $('api-key-cancel-btn').addEventListener('click', closeApiKeyModal);
+    $('api-key-clear-btn').addEventListener('click', () => {
+      localStorage.removeItem('hookpulse_api_key');
+      $('api-key-input').value = '';
+      showToast('API key cleared', 'info');
+    });
+    $('api-key-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const val = $('api-key-input').value.trim();
+      if (val) {
+        localStorage.setItem('hookpulse_api_key', val);
+      } else {
+        localStorage.removeItem('hookpulse_api_key');
+      }
+      closeApiKeyModal();
+      await refreshAll();
+    });
     $('modal-close-btn').addEventListener('click', closeModal);
     $('modal-cancel-btn').addEventListener('click', closeModal);
     $('drawer-close-btn').addEventListener('click', closeInspector);
@@ -738,6 +815,7 @@
       if (e.key === 'Escape') {
         closeInspector();
         closeModal();
+        closeApiKeyModal();
       }
     });
 

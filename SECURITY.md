@@ -18,7 +18,7 @@ I aim to acknowledge reports within 72 hours.
 
 HookPulse is designed as a lightweight local/internal webhook proxy MVP. Before exposing an instance to the public internet, add the following controls:
 
-- **Authentication:** `/api/**` routes and the dashboard have no built-in authentication yet. Place them behind a reverse proxy (Nginx, Caddy, Cloudflare Access) or add Spring Security with API keys/OIDC.
+- **Authentication:** Set `HOOKPULSE_API_KEY` to protect all `/api/**` management endpoints (via `X-API-Key` or `Authorization: Bearer <key>`) while keeping `/ingest/**` public for webhook providers. For multi-user deployments, place the dashboard behind a reverse proxy with OIDC/SSO.
 - **SSRF protection:** Enabled by default (`HOOKPULSE_ALLOW_PRIVATE_TARGETS=false`). HookPulse validates target URLs on route creation and again before each delivery, blocks private/loopback/link-local/CGNAT/ULA IP ranges, and disables outbound HTTP redirects. Keep `HOOKPULSE_ALLOW_PRIVATE_TARGETS=false` in production.
 - **Rate limiting & payload caps:** Enforce request size limits and per-route rate limits at your reverse proxy or gateway.
 - **Credentials & secrets:** Never commit `.env` files. Override `DB_USER`, `DB_PASSWORD`, and signing secrets via environment variables or a secret manager.
