@@ -1,334 +1,430 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HookPulse — Webhook Inspector & Auto-Retry Proxy</title>
+  <title>HookPulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            surface: {
-              950: '#09090b',
-              900: '#111114',
-              850: '#18181c',
-              800: '#1f1f25',
-            }
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    body {
-      background-color: #09090b;
-      color: #f4f4f5;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+    :root {
+      --bg: #0b0b0c;
+      --panel: #111113;
+      --panel-hover: #17171a;
+      --raised: #19191d;
+      --line: #232328;
+      --line-strong: #2f2f36;
+      --fg: #ededef;
+      --fg-muted: #9a9aa4;
+      --fg-subtle: #6b6b76;
     }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
     .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
     }
+
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    .hairline { border-color: var(--line); }
+    .hairline-strong { border-color: var(--line-strong); }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 4px;
+      border: 1px solid var(--line-strong);
+      background: #16161a;
+      color: var(--fg-subtle);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    /* Subtle JSON highlighting */
+    .json-key { color: #a5b4fc; }
+    .json-str { color: #86efac; }
+    .json-num { color: #fcd34d; }
+    .json-bool { color: #f9a8d4; }
+    .json-null { color: #71717a; }
+
     ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #111114; }
-    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #27272c; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38383f; }
+
+    @media (max-width: 640px) {
+      .hide-sm { display: none; }
+    }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+<body class="min-h-screen">
 
-  <!-- Top Bar -->
-  <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-surface-950/90 backdrop-blur-md">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5">
-      <div class="flex items-center gap-3">
-        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/20">
-          <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b hairline bg-[#0b0b0c]/95 backdrop-blur-sm">
+    <div class="mx-auto flex h-13 max-w-[1280px] items-center justify-between gap-4 px-5 py-2.5">
+      <div class="flex items-center gap-6">
+        <a href="/" class="flex items-center gap-2 text-[14px] font-semibold tracking-[-0.02em] text-white">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="0.75" y="0.75" width="14.5" height="14.5" rx="3.5" stroke="#3f3f46" stroke-width="1.2" />
+            <path d="M3 8.2H5.4L6.8 5L9.1 11L10.6 8.2H13" stroke="#ededef" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-        </div>
-        <div>
-          <h1 class="text-base font-semibold tracking-tight text-white">HookPulse</h1>
-          <p class="text-xs text-zinc-400">Webhook Inspector &amp; Auto-Retry Proxy</p>
-        </div>
+          <span>HookPulse</span>
+        </a>
+
+        <nav class="flex items-center gap-1" aria-label="Primary">
+          <button type="button" id="nav-events" onclick="switchView('events')"
+            class="rounded-md px-2.5 py-1 text-[12.5px] font-medium text-white bg-[#1a1a1f] transition">
+            Events
+          </button>
+          <button type="button" id="nav-routes" onclick="switchView('routes')"
+            class="rounded-md px-2.5 py-1 text-[12.5px] font-medium text-[#9a9aa4] hover:text-white transition">
+            Routes
+            <span id="nav-routes-count" class="mono ml-1 text-[11px] text-[#6b6b76]">0</span>
+          </button>
+          <a href="/swagger-ui.html" target="_blank" rel="noopener noreferrer"
+            class="hide-sm rounded-md px-2.5 py-1 text-[12.5px] font-medium text-[#9a9aa4] hover:text-white transition">
+            API
+          </a>
+        </nav>
       </div>
 
-      <!-- KPI Strip -->
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-        <div class="rounded-lg border border-zinc-800 bg-surface-900 px-3 py-1.5 text-center">
-          <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500">Total</div>
-          <div id="stat-total" class="mono text-sm font-semibold text-white">0</div>
-        </div>
-        <div class="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-center">
-          <div class="text-[10px] font-medium uppercase tracking-wider text-emerald-400/80">Delivered</div>
-          <div id="stat-delivered" class="mono text-sm font-semibold text-emerald-400">0%</div>
-        </div>
-        <div class="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-1.5 text-center">
-          <div class="text-[10px] font-medium uppercase tracking-wider text-amber-400/80">Retrying</div>
-          <div id="stat-retrying" class="mono text-sm font-semibold text-amber-400">0</div>
-        </div>
-        <div class="rounded-lg border border-rose-500/20 bg-rose-500/5 px-3 py-1.5 text-center">
-          <div class="text-[10px] font-medium uppercase tracking-wider text-rose-400/80">Dead Letter</div>
-          <div id="stat-dead" class="mono text-sm font-semibold text-rose-400">0</div>
-        </div>
-
-        <button id="btn-auto-refresh" type="button"
-          class="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-surface-900 px-2.5 py-2 text-xs text-zinc-300 transition hover:border-zinc-700 hover:text-white"
+      <div class="flex items-center gap-2">
+        <button id="btn-live" type="button"
+          class="hide-sm inline-flex items-center gap-1.5 rounded-md border hairline px-2.5 py-1 text-[12px] text-[#9a9aa4] hover:text-white hover:border-[#2f2f36] transition"
           title="Toggle 5s auto-refresh">
-          <span id="refresh-dot" class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="refresh-label">Live 5s</span>
+          <span id="live-dot" class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          <span id="live-label">Live</span>
         </button>
 
         <button id="btn-api-key" type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-surface-900 px-2.5 py-2 text-xs text-zinc-300 transition hover:border-zinc-700 hover:text-white"
-          title="Configure API Key">
-          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a4 4 0 11-8 0 4 4 0 018 0zM9.5 11L3 17.5V21h3.5l2-2v-2h2l2-2" />
+          class="inline-flex h-7 w-7 items-center justify-center rounded-md border hairline text-[#9a9aa4] hover:text-white hover:border-[#2f2f36] transition"
+          title="API key settings">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
           </svg>
         </button>
 
-        <a href="/swagger-ui.html" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-surface-900 px-2.5 py-2 text-xs text-zinc-300 transition hover:border-zinc-700 hover:text-white"
-          title="Open Swagger / OpenAPI Docs">
-          <span>API Docs</span>
-        </a>
-
         <button id="btn-new-route" type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-500">
-          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          New Route
+          class="inline-flex items-center gap-1.5 rounded-md bg-[#ededef] px-2.5 py-1 text-[12px] font-medium text-[#0b0b0c] hover:bg-white transition">
+          New route
+          <span class="hide-sm ml-0.5 rounded bg-black/10 px-1 font-mono text-[10px] text-black/60">N</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-7xl space-y-6 px-5 py-6">
+  <main class="mx-auto max-w-[1280px] px-5 py-6">
 
-    <!-- Routes Section -->
-    <section>
-      <div class="mb-2.5 flex items-center justify-between">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Routes</h2>
-        <span id="routes-count" class="text-xs text-zinc-500">0 active</span>
+    <!-- Inline Metrics Strip -->
+    <div class="mb-6 flex flex-wrap items-baseline justify-between gap-6 border-b hairline pb-5">
+      <div class="flex flex-wrap items-baseline gap-x-8 gap-y-3">
+        <div>
+          <div class="text-[11px] font-medium text-[#6b6b76]">Total events</div>
+          <div id="stat-total" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em] text-white">0</div>
+        </div>
+        <div class="h-7 w-px bg-[#232328] hide-sm"></div>
+        <div>
+          <div class="text-[11px] font-medium text-[#6b6b76]">Delivery rate</div>
+          <div id="stat-delivered" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em] text-white">0%</div>
+        </div>
+        <div class="h-7 w-px bg-[#232328] hide-sm"></div>
+        <div>
+          <div class="text-[11px] font-medium text-[#6b6b76]">Retrying</div>
+          <div id="stat-retrying" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em] text-[#f5b942]">0</div>
+        </div>
+        <div class="h-7 w-px bg-[#232328] hide-sm"></div>
+        <div>
+          <div class="text-[11px] font-medium text-[#6b6b76]">Dead letter</div>
+          <div id="stat-dead" class="tnum mt-0.5 text-[22px] font-semibold tracking-[-0.02em] text-[#f87171]">0</div>
+        </div>
       </div>
-      <div id="routes-container" class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-        <div class="col-span-full rounded-xl border border-dashed border-zinc-800 bg-surface-900/50 p-6 text-center text-sm text-zinc-500">
-          Loading routes…
+
+      <div id="last-updated" class="hide-sm mono text-[11px] text-[#6b6b76]">—</div>
+    </div>
+
+    <!-- EVENTS VIEW -->
+    <section id="view-events">
+      <!-- Toolbar -->
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1" role="tablist" aria-label="Status filter">
+          <button type="button" data-status="" class="status-tab rounded-md bg-[#1a1a1f] px-2.5 py-1 text-[12px] font-medium text-white transition">All</button>
+          <button type="button" data-status="DELIVERED" class="status-tab rounded-md px-2.5 py-1 text-[12px] font-medium text-[#9a9aa4] hover:text-white transition">Delivered</button>
+          <button type="button" data-status="RETRYING" class="status-tab rounded-md px-2.5 py-1 text-[12px] font-medium text-[#9a9aa4] hover:text-white transition">Retrying</button>
+          <button type="button" data-status="PENDING" class="status-tab rounded-md px-2.5 py-1 text-[12px] font-medium text-[#9a9aa4] hover:text-white transition">Pending</button>
+          <button type="button" data-status="DEAD_LETTER" class="status-tab rounded-md px-2.5 py-1 text-[12px] font-medium text-[#9a9aa4] hover:text-white transition">Dead letter</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <input id="search-input" type="text" placeholder="Filter ID or route..."
+              class="h-7 w-44 rounded-md border hairline bg-[#111113] pl-2.5 pr-7 text-[12px] text-[#ededef] placeholder-[#5e5e69] focus:border-[#3f3f46] focus:outline-none" />
+            <span class="kbd pointer-events-none absolute right-1.5 top-[5px]">/</span>
+          </div>
+
+          <select id="filter-route"
+            class="h-7 rounded-md border hairline bg-[#111113] px-2 text-[12px] text-[#d4d4d8] focus:border-[#3f3f46] focus:outline-none">
+            <option value="">All routes</option>
+          </select>
+
+          <button id="btn-refresh" type="button"
+            class="inline-flex h-7 items-center gap-1.5 rounded-md border hairline bg-[#111113] px-2.5 text-[12px] text-[#9a9aa4] hover:border-[#2f2f36] hover:text-white transition"
+            title="Refresh (R)">
+            <svg id="refresh-icon" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 18.4A9 9 0 0018.4 5.6L20 7M4 17l1.6 1.4" />
+            </svg>
+            <span class="hide-sm">Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Events Table -->
+      <div class="overflow-hidden rounded-lg border hairline bg-[#111113]">
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="border-b hairline bg-[#141417] text-[11px] font-medium text-[#6b6b76]">
+                <th class="px-4 py-2 font-medium">Status</th>
+                <th class="px-4 py-2 font-medium">Route</th>
+                <th class="hide-sm px-4 py-2 font-medium">Event ID</th>
+                <th class="px-4 py-2 font-medium">HTTP</th>
+                <th class="px-4 py-2 font-medium">Attempts</th>
+                <th class="px-4 py-2 text-right font-medium">Latency</th>
+                <th class="px-4 py-2 text-right font-medium">Received</th>
+                <th class="w-20 px-4 py-2 text-right font-medium"></th>
+              </tr>
+            </thead>
+            <tbody id="events-tbody" class="divide-y divide-[#1c1c21]">
+              <tr>
+                <td colspan="8" class="px-4 py-12 text-center text-[12.5px] text-[#6b6b76]">Loading events…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between border-t hairline px-4 py-2 text-[11.5px] text-[#6b6b76]">
+          <span id="pagination-info" class="tnum">—</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-prev" type="button"
+              class="rounded border hairline bg-[#141417] px-2 py-0.5 text-[#a1a1aa] hover:border-[#2f2f36] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 transition">
+              Prev
+            </button>
+            <button id="btn-next" type="button"
+              class="rounded border hairline bg-[#141417] px-2 py-0.5 text-[#a1a1aa] hover:border-[#2f2f36] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 transition">
+              Next
+            </button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Events Table Section -->
-    <section class="overflow-hidden rounded-xl border border-zinc-800 bg-surface-900">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3">
-        <div class="flex items-center gap-3">
-          <h2 class="text-sm font-semibold text-white">Webhook Events</h2>
-          <span id="events-total-label" class="rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-400">0</span>
+    <!-- ROUTES VIEW -->
+    <section id="view-routes" class="hidden">
+      <div class="mb-3 flex items-center justify-between">
+        <div>
+          <h2 class="text-[13.5px] font-medium text-white">Configured routes</h2>
+          <p class="mt-0.5 text-[12px] text-[#6b6b76]">Send POST requests to an ingest URL to capture and forward webhooks.</p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="filter-route"
-            class="rounded-lg border border-zinc-700 bg-surface-850 px-2.5 py-1.5 text-xs text-zinc-200 focus:border-indigo-500 focus:outline-none">
-            <option value="">All routes</option>
-          </select>
-
-          <select id="filter-status"
-            class="rounded-lg border border-zinc-700 bg-surface-850 px-2.5 py-1.5 text-xs text-zinc-200 focus:border-indigo-500 focus:outline-none">
-            <option value="">All statuses</option>
-            <option value="PENDING">PENDING</option>
-            <option value="DELIVERED">DELIVERED</option>
-            <option value="RETRYING">RETRYING</option>
-            <option value="DEAD_LETTER">DEAD_LETTER</option>
-          </select>
-
-          <button id="btn-refresh-now" type="button"
-            class="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-surface-850 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800 hover:text-white">
-            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 18.4A9 9 0 0018.4 5.6L20 7M4 17l1.6 1.4" />
-            </svg>
-            Refresh
-          </button>
-        </div>
+        <button type="button" onclick="openRouteModal()"
+          class="rounded-md border hairline bg-[#141417] px-2.5 py-1 text-[12px] text-[#d4d4d8] hover:border-[#2f2f36] hover:text-white transition">
+          + Add route
+        </button>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="border-b border-zinc-800/80 bg-surface-850/60 text-[11px] uppercase tracking-wider text-zinc-500">
-            <tr>
-              <th class="px-4 py-2.5 font-medium">Timestamp</th>
-              <th class="px-4 py-2.5 font-medium">Route</th>
-              <th class="px-4 py-2.5 font-medium">Status</th>
-              <th class="px-4 py-2.5 font-medium">HTTP</th>
-              <th class="px-4 py-2.5 font-medium">Attempts</th>
-              <th class="px-4 py-2.5 font-medium">Latency</th>
-              <th class="px-4 py-2.5 text-right font-medium">Action</th>
-            </tr>
-          </thead>
-          <tbody id="events-tbody" class="divide-y divide-zinc-800/60">
-            <tr>
-              <td colspan="7" class="px-4 py-10 text-center text-sm text-zinc-500">Loading events…</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Pagination -->
-      <div class="flex items-center justify-between border-t border-zinc-800 px-4 py-2.5 text-xs text-zinc-400">
-        <div id="pagination-info">Page 1 of 1</div>
-        <div class="flex items-center gap-2">
-          <button id="btn-prev-page" type="button"
-            class="rounded-md border border-zinc-700 bg-surface-850 px-2.5 py-1 text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40">
-            Previous
-          </button>
-          <button id="btn-next-page" type="button"
-            class="rounded-md border border-zinc-700 bg-surface-850 px-2.5 py-1 text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40">
-            Next
-          </button>
+      <div class="overflow-hidden rounded-lg border hairline bg-[#111113]">
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="border-b hairline bg-[#141417] text-[11px] font-medium text-[#6b6b76]">
+                <th class="px-4 py-2 font-medium">Route</th>
+                <th class="px-4 py-2 font-medium">Ingest URL</th>
+                <th class="hide-sm px-4 py-2 font-medium">Target URL</th>
+                <th class="px-4 py-2 font-medium">Retries</th>
+                <th class="px-4 py-2 font-medium">Signing</th>
+                <th class="w-20 px-4 py-2 text-right font-medium"></th>
+              </tr>
+            </thead>
+            <tbody id="routes-tbody" class="divide-y divide-[#1c1c21]">
+              <tr>
+                <td colspan="6" class="px-4 py-12 text-center text-[12.5px] text-[#6b6b76]">Loading routes…</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
   </main>
 
   <!-- Inspector Drawer -->
-  <div id="drawer-backdrop" class="fixed inset-0 z-40 hidden bg-black/60 backdrop-blur-xs"></div>
+  <div id="drawer-backdrop" class="fixed inset-0 z-40 hidden bg-black/55"></div>
   <aside id="inspector-drawer"
-    class="fixed inset-y-0 right-0 z-50 flex w-full max-w-2xl translate-x-full flex-col border-l border-zinc-800 bg-surface-900 shadow-2xl transition-transform duration-200">
-    <div class="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
+    class="fixed inset-y-0 right-0 z-50 flex w-full max-w-[600px] translate-x-full flex-col border-l hairline bg-[#111113] transition-transform duration-150 ease-out">
+    <div class="flex items-start justify-between gap-3 border-b hairline px-5 py-4">
       <div class="min-w-0">
-        <div class="flex items-center gap-2.5">
-          <h3 class="text-sm font-semibold text-white">Event Inspector</h3>
-          <span id="drawer-status-badge"></span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="drawer-status"></span>
+          <span id="drawer-sig"></span>
+          <span id="drawer-time" class="mono text-[11px] text-[#6b6b76]"></span>
         </div>
-        <p id="drawer-event-id" class="mono mt-0.5 truncate text-xs text-zinc-500"></p>
+        <div class="mt-1.5 flex items-center gap-2">
+          <code id="drawer-id" class="mono truncate text-[12px] text-[#d4d4d8]"></code>
+          <button type="button" id="drawer-copy-id" class="text-[11px] text-[#6b6b76] hover:text-white transition">Copy</button>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex shrink-0 items-center gap-1.5">
         <button id="drawer-replay-btn" type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50">
-          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 18.4A9 9 0 0018.4 5.6L20 7M4 17l1.6 1.4" />
-          </svg>
-          Replay Now
+          class="rounded-md bg-[#ededef] px-2.5 py-1 text-[12px] font-medium text-[#0b0b0c] hover:bg-white disabled:opacity-50 transition">
+          Replay
         </button>
         <button id="drawer-close-btn" type="button"
-          class="rounded-lg border border-zinc-700 p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-white">
-          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          class="inline-flex h-7 w-7 items-center justify-center rounded-md border hairline text-[#9a9aa4] hover:text-white transition"
+          title="Close (Esc)">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
     </div>
 
-    <div id="drawer-content" class="flex-1 space-y-5 overflow-y-auto p-5"></div>
+    <!-- Meta summary -->
+    <div id="drawer-meta" class="grid grid-cols-2 gap-x-6 gap-y-2 border-b hairline bg-[#0e0e10] px-5 py-3 text-[12px]"></div>
+
+    <!-- Drawer Tabs -->
+    <div class="flex items-center gap-5 border-b hairline px-5 text-[12px]">
+      <button type="button" data-dtab="payload" class="drawer-tab border-b-2 border-white py-2.5 font-medium text-white">Payload</button>
+      <button type="button" data-dtab="headers" class="drawer-tab border-b-2 border-transparent py-2.5 font-medium text-[#6b6b76] hover:text-[#d4d4d8]">Headers</button>
+      <button type="button" data-dtab="attempts" class="drawer-tab border-b-2 border-transparent py-2.5 font-medium text-[#6b6b76] hover:text-[#d4d4d8]">
+        Attempts <span id="drawer-attempts-count" class="mono ml-0.5 text-[11px] text-[#6b6b76]"></span>
+      </button>
+    </div>
+
+    <div id="drawer-body" class="flex-1 overflow-y-auto p-5"></div>
   </aside>
 
   <!-- New Route Modal -->
-  <div id="route-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
-    <div class="w-full max-w-md rounded-xl border border-zinc-800 bg-surface-900 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
-        <h3 class="text-sm font-semibold text-white">Create Webhook Route</h3>
-        <button id="modal-close-btn" type="button" class="text-zinc-400 hover:text-white">
-          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+  <div id="route-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
+    <div class="w-full max-w-[440px] rounded-lg border hairline-strong bg-[#111113] shadow-2xl">
+      <div class="flex items-center justify-between border-b hairline px-5 py-3.5">
+        <h3 class="text-[13.5px] font-semibold text-white">New route</h3>
+        <button id="route-modal-close" type="button" class="text-[#6b6b76] hover:text-white">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
-      <form id="route-form" class="space-y-4 p-5">
+      <form id="route-form" class="space-y-3.5 p-5">
         <div>
-          <label class="mb-1 block text-xs font-medium text-zinc-300">Route Name *</label>
-          <input id="route-name" type="text" required placeholder="e.g. Stripe Billing"
-            class="w-full rounded-lg border border-zinc-700 bg-surface-850 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none" />
+          <label class="mb-1 block text-[12px] font-medium text-[#d4d4d8]">Name</label>
+          <input id="route-name" type="text" required placeholder="Stripe billing"
+            class="h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12.5px] text-white placeholder-[#52525b] focus:border-[#71717a] focus:outline-none" />
         </div>
         <div>
-          <label class="mb-1 block text-xs font-medium text-zinc-300">Route Key <span class="text-zinc-500">(optional slug)</span></label>
-          <input id="route-key" type="text" placeholder="auto-generated if empty"
-            pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
-            class="mono w-full rounded-lg border border-zinc-700 bg-surface-850 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none" />
-          <p class="mt-1 text-[11px] text-zinc-500">Lowercase letters, numbers, and hyphens only.</p>
+          <label class="mb-1 block text-[12px] font-medium text-[#d4d4d8]">Route key <span class="font-normal text-[#6b6b76]">(optional)</span></label>
+          <input id="route-key" type="text" placeholder="auto-generated slug" pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
+            class="mono h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12px] text-white placeholder-[#52525b] focus:border-[#71717a] focus:outline-none" />
         </div>
         <div>
-          <label class="mb-1 block text-xs font-medium text-zinc-300">Target URL *</label>
-          <input id="route-target" type="url" required placeholder="https://example.com/webhooks/receiver"
-            class="mono w-full rounded-lg border border-zinc-700 bg-surface-850 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none" />
+          <label class="mb-1 block text-[12px] font-medium text-[#d4d4d8]">Target URL</label>
+          <input id="route-target" type="url" required placeholder="https://example.com/webhooks"
+            class="mono h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12px] text-white placeholder-[#52525b] focus:border-[#71717a] focus:outline-none" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="mb-1 block text-xs font-medium text-zinc-300">Max Retries</label>
+            <label class="mb-1 block text-[12px] font-medium text-[#d4d4d8]">Max retries</label>
             <input id="route-max-retries" type="number" min="0" max="20" value="5"
-              class="w-full rounded-lg border border-zinc-700 bg-surface-850 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+              class="tnum h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12.5px] text-white focus:border-[#71717a] focus:outline-none" />
           </div>
-          <div>
-            <label class="mb-1 block text-xs font-medium text-zinc-300">Signing Secret <span class="text-zinc-500">(optional)</span></label>
+          <div class="col-span-2">
+            <label class="mb-1 block text-[12px] font-medium text-[#d4d4d8]">Signing secret <span class="font-normal text-[#6b6b76]">(optional)</span></label>
             <input id="route-secret" type="password" placeholder="whsec_..."
-              class="mono w-full rounded-lg border border-zinc-700 bg-surface-850 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none" />
+              class="mono h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12px] text-white placeholder-[#52525b] focus:border-[#71717a] focus:outline-none" />
           </div>
         </div>
-        <div id="route-form-error" class="hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"></div>
+        <div id="route-error" class="hidden rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-300"></div>
         <div class="flex justify-end gap-2 pt-2">
-          <button id="modal-cancel-btn" type="button"
-            class="rounded-lg border border-zinc-700 px-3.5 py-2 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800">
-            Cancel
-          </button>
+          <button id="route-modal-cancel" type="button"
+            class="rounded-md border hairline px-3 py-1.5 text-[12px] text-[#a1a1aa] hover:text-white transition">Cancel</button>
           <button id="route-submit-btn" type="submit"
-            class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50">
-            Create Route
-          </button>
+            class="rounded-md bg-[#ededef] px-3.5 py-1.5 text-[12px] font-medium text-[#0b0b0c] hover:bg-white disabled:opacity-50 transition">Create route</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- API Key Modal -->
-  <div id="api-key-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
-    <div class="w-full max-w-sm rounded-xl border border-zinc-800 bg-surface-900 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
-        <h3 class="text-sm font-semibold text-white">API Key Required</h3>
-        <button id="api-key-close-btn" type="button" class="text-zinc-400 hover:text-white">
-          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+  <div id="api-key-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
+    <div class="w-full max-w-[380px] rounded-lg border hairline-strong bg-[#111113] shadow-2xl">
+      <div class="flex items-center justify-between border-b hairline px-5 py-3.5">
+        <h3 class="text-[13.5px] font-semibold text-white">API key</h3>
+        <button id="api-key-close" type="button" class="text-[#6b6b76] hover:text-white">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
-      <form id="api-key-form" class="space-y-4 p-5">
-        <p class="text-xs text-zinc-400">Enter the server's <span class="mono text-zinc-200">HOOKPULSE_API_KEY</span> to access the dashboard API. It is stored locally in your browser.</p>
-        <input id="api-key-input" type="password" placeholder="Paste API key..."
-          class="mono w-full rounded-lg border border-zinc-700 bg-surface-850 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none" />
+      <form id="api-key-form" class="space-y-3.5 p-5">
+        <p class="text-[12px] leading-relaxed text-[#9a9aa4]">
+          Provide <code class="mono text-[#ededef]">HOOKPULSE_API_KEY</code> when auth is enabled on the server. Stored only in this browser.
+        </p>
+        <input id="api-key-input" type="password" placeholder="Enter key…"
+          class="mono h-8 w-full rounded-md border hairline-strong bg-[#0b0b0c] px-2.5 text-[12px] text-white placeholder-[#52525b] focus:border-[#71717a] focus:outline-none" />
         <div class="flex items-center justify-between pt-1">
-          <button id="api-key-clear-btn" type="button"
-            class="text-xs text-zinc-500 transition hover:text-rose-400">Clear key</button>
+          <button id="api-key-clear" type="button" class="text-[12px] text-[#6b6b76] hover:text-rose-400 transition">Clear</button>
           <div class="flex gap-2">
-            <button id="api-key-cancel-btn" type="button"
-              class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800">Cancel</button>
-            <button type="submit"
-              class="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-500">Save</button>
+            <button id="api-key-cancel" type="button" class="rounded-md border hairline px-3 py-1.5 text-[12px] text-[#a1a1aa] hover:text-white transition">Cancel</button>
+            <button type="submit" class="rounded-md bg-[#ededef] px-3.5 py-1.5 text-[12px] font-medium text-[#0b0b0c] hover:bg-white transition">Save</button>
           </div>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2"></div>
+  <!-- Minimal Notice Bar -->
+  <div id="toast-root" class="pointer-events-none fixed bottom-4 right-4 z-[60] flex flex-col gap-1.5"></div>
 
   <script>
     const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:9081' : window.location.origin;
 
     const state = {
+      view: 'events',
       routes: [],
+      events: [],
+      statusFilter: '',
+      search: '',
       page: 0,
-      size: 20,
+      size: 25,
       totalPages: 1,
-      autoRefresh: true,
-      refreshTimer: null,
-      selectedEventId: null
+      totalElements: 0,
+      live: true,
+      timer: null,
+      selectedEvent: null,
+      drawerTab: 'payload'
     };
 
     const $ = (id) => document.getElementById(id);
 
-    function escapeHtml(value) {
-      if (value === null || value === undefined) return '';
-      return String(value)
+    function esc(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -336,213 +432,254 @@
         .replace(/'/g, '&#039;');
     }
 
-    function showToast(message, type = 'info') {
-      const colors = {
-        info: 'border-zinc-700 bg-surface-850 text-zinc-100',
-        success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200',
-        error: 'border-rose-500/40 bg-rose-950/90 text-rose-200'
-      };
+    function notice(text, isError = false) {
       const el = document.createElement('div');
-      el.className = `rounded-lg border px-3.5 py-2.5 text-xs font-medium shadow-xl transition-opacity duration-200 ${colors[type] || colors.info}`;
-      el.textContent = message;
-      $('toast-container').appendChild(el);
+      el.className = `rounded-md border px-3 py-2 text-[12px] font-medium shadow-lg transition-opacity duration-200 ${
+        isError
+          ? 'border-rose-500/30 bg-[#1a1012] text-rose-200'
+          : 'border-[#2f2f36] bg-[#16161a] text-[#ededef]'
+      }`;
+      el.textContent = text;
+      $('toast-root').appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
         setTimeout(() => el.remove(), 220);
-      }, 3000);
+      }, 2600);
     }
 
-    async function apiFetch(path, options = {}) {
+    async function api(path, options = {}) {
       const headers = new Headers(options.headers || {});
-      const apiKey = localStorage.getItem('hookpulse_api_key');
-      if (apiKey) {
-        headers.set('X-API-Key', apiKey);
-      }
+      const key = localStorage.getItem('hookpulse_api_key');
+      if (key) headers.set('X-API-Key', key);
       const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
       if (res.status === 401) {
         openApiKeyModal();
-        throw new Error('Unauthorized — please enter a valid API key');
+        throw new Error('Unauthorized — enter your API key');
       }
       if (!res.ok) {
         let msg = `HTTP ${res.status}`;
         try {
-          const err = await res.json();
-          msg = err.error || err.message || msg;
-          if (err.fields) {
-            msg += ': ' + Object.values(err.fields).join(', ');
-          }
+          const data = await res.json();
+          msg = data.error || data.message || msg;
+          if (data.fields) msg += ': ' + Object.values(data.fields).join(', ');
         } catch (_) {}
         throw new Error(msg);
       }
-      if (res.status === 204) return null;
-      return res.json();
+      return res.status === 204 ? null : res.json();
     }
 
-    function statusBadge(status) {
-      const map = {
-        DELIVERED: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-        RETRYING: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-        PENDING: 'border-sky-500/30 bg-sky-500/10 text-sky-300',
-        DEAD_LETTER: 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-      };
-      const cls = map[status] || 'border-zinc-700 bg-zinc-800 text-zinc-300';
-      return `<span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${cls}">${escapeHtml(status)}</span>`;
+    function statusDot(status) {
+      const meta = {
+        DELIVERED:   { dot: 'bg-emerald-400', text: 'text-[#d4d4d8]', label: 'Delivered' },
+        RETRYING:    { dot: 'bg-amber-400',   text: 'text-[#f5b942]', label: 'Retrying' },
+        PENDING:     { dot: 'bg-sky-400',     text: 'text-[#7dd3fc]', label: 'Pending' },
+        DEAD_LETTER: { dot: 'bg-rose-400',    text: 'text-[#f87171]', label: 'Dead letter' }
+      }[status] || { dot: 'bg-zinc-500', text: 'text-[#a1a1aa]', label: status };
+      return `<span class="inline-flex items-center gap-1.5 text-[12px] font-medium ${meta.text}">
+        <span class="h-1.5 w-1.5 rounded-full ${meta.dot}"></span>${esc(meta.label)}
+      </span>`;
     }
 
-    function httpStatusBadge(code) {
-      if (code === null || code === undefined) {
-        return `<span class="mono text-xs text-zinc-500">—</span>`;
-      }
-      let cls = 'text-zinc-300';
-      if (code >= 200 && code < 300) cls = 'text-emerald-400';
-      else if (code >= 400 && code < 500) cls = 'text-amber-400';
-      else if (code >= 500) cls = 'text-rose-400';
-      return `<span class="mono text-xs font-semibold ${cls}">${code}</span>`;
+    function httpLabel(code) {
+      if (code === null || code === undefined) return `<span class="mono text-[12px] text-[#52525b]">—</span>`;
+      const cls = code >= 200 && code < 300 ? 'text-emerald-400'
+                : code >= 400 && code < 500 ? 'text-amber-400'
+                : code >= 500 ? 'text-rose-400'
+                : 'text-[#a1a1aa]';
+      return `<span class="mono text-[12px] font-medium ${cls}">${code}</span>`;
     }
 
-    function signatureBadge(valid, provider) {
+    function sigTag(valid, provider) {
       if (valid === null || valid === undefined) return '';
-      const label = provider ? provider.toUpperCase() : 'HMAC';
-      if (valid) {
-        return `<span class="ml-1.5 inline-flex items-center rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300" title="Valid ${escapeHtml(label)} signature">SIG OK</span>`;
-      }
-      return `<span class="ml-1.5 inline-flex items-center rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-medium text-rose-300" title="Invalid or missing ${escapeHtml(label)} signature">SIG FAIL</span>`;
+      const title = `${provider ? provider.toUpperCase() : 'HMAC'} signature ${valid ? 'verified' : 'failed'}`;
+      return valid
+        ? `<span class="mono rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-300" title="${esc(title)}">sig ok</span>`
+        : `<span class="mono rounded border border-rose-500/25 bg-rose-500/10 px-1.5 py-0.5 text-[10px] text-rose-300" title="${esc(title)}">sig fail</span>`;
     }
 
-    function formatTime(iso) {
+    function relativeTime(iso) {
       if (!iso) return '—';
-      const d = new Date(iso);
-      return d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
-        ' ' + d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+      const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+      if (sec < 5) return 'just now';
+      if (sec < 60) return `${sec}s ago`;
+      const min = Math.floor(sec / 60);
+      if (min < 60) return `${min}m ago`;
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return `${hr}h ago`;
+      const days = Math.floor(hr / 24);
+      if (days < 7) return `${days}d ago`;
+      return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' });
     }
 
-    function prettyJson(raw) {
-      if (!raw) return '';
+    function formatJsonHtml(raw) {
+      if (!raw) return '<span class="text-[#52525b]">(empty body)</span>';
+      let pretty = raw;
       try {
-        return JSON.stringify(JSON.parse(raw), null, 2);
+        pretty = JSON.stringify(JSON.parse(raw), null, 2);
       } catch (_) {
-        return raw;
+        return esc(raw);
       }
+      return esc(pretty).replace(
+        /(&quot;(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\&])*?&quot;(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+        (match) => {
+          let cls = 'json-num';
+          if (match.startsWith('&quot;')) {
+            cls = match.endsWith(':') ? 'json-key' : 'json-str';
+          } else if (match === 'true' || match === 'false') {
+            cls = 'json-bool';
+          } else if (match === 'null') {
+            cls = 'json-null';
+          }
+          return `<span class="${cls}">${match}</span>`;
+        }
+      );
     }
 
-    async function copyText(text, label = 'Copied to clipboard') {
+    async function copyBtnText(text, btn) {
       try {
         await navigator.clipboard.writeText(text);
-        showToast(label, 'success');
+        if (btn) {
+          const prev = btn.textContent;
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = prev; }, 1200);
+        } else {
+          notice('Copied');
+        }
       } catch (_) {
-        showToast('Clipboard copy failed', 'error');
+        notice('Clipboard copy failed', true);
       }
+    }
+
+    function switchView(name) {
+      state.view = name;
+      const isEvents = name === 'events';
+      $('view-events').classList.toggle('hidden', !isEvents);
+      $('view-routes').classList.toggle('hidden', isEvents);
+      $('nav-events').className = isEvents
+        ? 'rounded-md px-2.5 py-1 text-[12.5px] font-medium text-white bg-[#1a1a1f] transition'
+        : 'rounded-md px-2.5 py-1 text-[12.5px] font-medium text-[#9a9aa4] hover:text-white transition';
+      $('nav-routes').className = !isEvents
+        ? 'rounded-md px-2.5 py-1 text-[12.5px] font-medium text-white bg-[#1a1a1f] transition'
+        : 'rounded-md px-2.5 py-1 text-[12.5px] font-medium text-[#9a9aa4] hover:text-white transition';
     }
 
     async function loadStats() {
-      const stats = await apiFetch('/api/events/stats');
-      $('stat-total').textContent = stats.totalEvents;
-      $('stat-delivered').textContent = `${stats.deliveredRate}%`;
-      $('stat-retrying').textContent = stats.retryingCount;
-      $('stat-dead').textContent = stats.deadLetterCount;
+      const s = await api('/api/events/stats');
+      $('stat-total').textContent = s.totalEvents.toLocaleString();
+      $('stat-delivered').textContent = `${s.deliveredRate}%`;
+      $('stat-retrying').textContent = s.retryingCount.toLocaleString();
+      $('stat-dead').textContent = s.deadLetterCount.toLocaleString();
+      $('last-updated').textContent = `Updated ${new Date().toLocaleTimeString([], { hour12: false })}`;
     }
 
     async function loadRoutes() {
-      const routes = await apiFetch('/api/routes');
+      const routes = await api('/api/routes');
       state.routes = routes;
-      $('routes-count').textContent = `${routes.length} configured`;
+      $('nav-routes-count').textContent = routes.length;
 
       const select = $('filter-route');
-      const currentValue = select.value;
+      const prev = select.value;
       select.innerHTML = `<option value="">All routes</option>` + routes.map(r =>
-        `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${escapeHtml(r.routeKey)})</option>`
+        `<option value="${esc(r.id)}">${esc(r.name)}</option>`
       ).join('');
-      select.value = currentValue;
+      select.value = prev;
 
-      const container = $('routes-container');
-      if (routes.length === 0) {
-        container.innerHTML = `
-          <div class="col-span-full rounded-xl border border-dashed border-zinc-800 bg-surface-900/60 p-6 text-center text-sm text-zinc-500">
-            No routes yet. Click <span class="font-medium text-indigo-400">+ New Route</span> to start capturing webhooks.
-          </div>`;
+      const tbody = $('routes-tbody');
+      if (!routes.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-12 text-center text-[12.5px] text-[#6b6b76]">
+          No routes configured yet. <button type="button" onclick="openRouteModal()" class="text-[#ededef] underline underline-offset-2">Create your first route</button>.
+        </td></tr>`;
         return;
       }
 
-      container.innerHTML = routes.map(r => {
-        const ingestUrl = `${API_BASE}/ingest/${r.routeKey}`;
+      tbody.innerHTML = routes.map(r => {
+        const ingest = `${API_BASE}/ingest/${r.routeKey}`;
         return `
-          <div class="group rounded-xl border border-zinc-800 bg-surface-900 p-4 transition hover:border-zinc-700">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="truncate text-sm font-semibold text-white">${escapeHtml(r.name)}</span>
-                  <span class="h-1.5 w-1.5 rounded-full ${r.active ? 'bg-emerald-400' : 'bg-zinc-600'}"></span>
-                </div>
-                <div class="mt-0.5 text-[11px] text-zinc-500">Max retries: ${r.maxRetries}</div>
+          <tr class="hover:bg-[#17171a] transition">
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2 font-medium text-[#ededef]">
+                <span class="h-1.5 w-1.5 rounded-full ${r.active ? 'bg-emerald-400' : 'bg-zinc-600'}"></span>
+                ${esc(r.name)}
               </div>
-              <button type="button" onclick="deleteRoute('${escapeHtml(r.id)}', '${escapeHtml(r.name)}')"
-                class="rounded p-1 text-zinc-500 opacity-60 transition hover:bg-rose-500/10 hover:text-rose-400 group-hover:opacity-100"
-                title="Delete route">
-                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12M9 7V4h6v3m-7 4v6m4-6v6m5-10l-1 13H7L6 7" />
-                </svg>
-              </button>
-            </div>
-
-            <div class="mt-3 space-y-1.5">
-              <div class="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-surface-950 px-2.5 py-1.5">
-                <span class="text-[10px] font-semibold uppercase text-indigo-400">IN</span>
-                <span class="mono min-w-0 flex-1 truncate text-[11px] text-zinc-300" title="${escapeHtml(ingestUrl)}">${escapeHtml(ingestUrl)}</span>
-                <button type="button" onclick="copyText('${escapeHtml(ingestUrl)}', 'Ingest URL copied!')"
-                  class="shrink-0 text-[11px] font-medium text-indigo-400 hover:text-indigo-300">Copy</button>
+              <div class="mono mt-0.5 text-[11px] text-[#6b6b76]">${esc(r.routeKey)}</div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2">
+                <code class="mono max-w-[280px] truncate text-[11.5px] text-[#d4d4d8]" title="${esc(ingest)}">${esc(ingest)}</code>
+                <button type="button" onclick="copyBtnText('${esc(ingest)}', this)"
+                  class="rounded border hairline px-1.5 py-0.5 text-[10.5px] text-[#9a9aa4] hover:border-[#3f3f46] hover:text-white transition">Copy</button>
               </div>
-              <div class="flex items-center gap-1.5 px-1">
-                <span class="text-[10px] font-semibold uppercase text-zinc-500">→</span>
-                <span class="mono truncate text-[11px] text-zinc-400" title="${escapeHtml(r.targetUrl)}">${escapeHtml(r.targetUrl)}</span>
-              </div>
-            </div>
-          </div>
+            </td>
+            <td class="hide-sm px-4 py-3">
+              <code class="mono block max-w-[260px] truncate text-[11.5px] text-[#9a9aa4]" title="${esc(r.targetUrl)}">${esc(r.targetUrl)}</code>
+            </td>
+            <td class="mono px-4 py-3 text-[12px] text-[#9a9aa4]">${r.maxRetries}</td>
+            <td class="px-4 py-3 text-[11.5px] ${r.hasSigningSecret ? 'text-emerald-400' : 'text-[#52525b]'}">${r.hasSigningSecret ? 'HMAC on' : 'Off'}</td>
+            <td class="px-4 py-3 text-right">
+              <button type="button" onclick="deleteRoute('${esc(r.id)}', '${esc(r.name)}')"
+                class="rounded px-2 py-1 text-[11.5px] text-[#6b6b76] hover:bg-rose-500/10 hover:text-rose-400 transition">Delete</button>
+            </td>
+          </tr>
         `;
       }).join('');
     }
 
     async function loadEvents() {
-      const params = new URLSearchParams({
-        page: String(state.page),
-        size: String(state.size)
-      });
+      const params = new URLSearchParams({ page: String(state.page), size: String(state.size) });
       const routeId = $('filter-route').value;
-      const status = $('filter-status').value;
       if (routeId) params.set('routeId', routeId);
-      if (status) params.set('status', status);
+      if (state.statusFilter) params.set('status', state.statusFilter);
 
-      const data = await apiFetch(`/api/events?${params.toString()}`);
-      const rows = data.content || [];
+      const data = await api(`/api/events?${params.toString()}`);
+      state.events = data.content || [];
       state.totalPages = Math.max(1, data.totalPages || 1);
+      state.totalElements = data.totalElements ?? state.events.length;
+      renderEventsTable();
+    }
 
-      $('events-total-label').textContent = data.totalElements ?? rows.length;
-      $('pagination-info').textContent = `Page ${state.page + 1} of ${state.totalPages} (${data.totalElements ?? 0} total)`;
-      $('btn-prev-page').disabled = state.page <= 0;
-      $('btn-next-page').disabled = state.page >= state.totalPages - 1;
+    function renderEventsTable() {
+      const q = state.search.trim().toLowerCase();
+      const rows = q
+        ? state.events.filter(e =>
+            e.id.toLowerCase().includes(q) ||
+            e.routeKey.toLowerCase().includes(q) ||
+            e.routeName.toLowerCase().includes(q))
+        : state.events;
+
+      $('pagination-info').textContent = state.totalElements
+        ? `${state.totalElements.toLocaleString()} events · Page ${state.page + 1} of ${state.totalPages}`
+        : '0 events';
+      $('btn-prev').disabled = state.page <= 0;
+      $('btn-next').disabled = state.page >= state.totalPages - 1;
 
       const tbody = $('events-tbody');
-      if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-12 text-center text-sm text-zinc-500">No webhook events found.</td></tr>`;
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-14 text-center">
+          <div class="text-[13px] text-[#a1a1aa]">No matching webhook events</div>
+          <div class="mt-1 text-[12px] text-[#6b6b76]">POST a payload to any route's ingest URL to see it here.</div>
+        </td></tr>`;
         return;
       }
 
       tbody.innerHTML = rows.map(ev => {
-        const latency = ev.lastLatencyMs !== null && ev.lastLatencyMs !== undefined ? `${ev.lastLatencyMs} ms` : '—';
+        const latency = ev.lastLatencyMs !== null && ev.lastLatencyMs !== undefined ? `${ev.lastLatencyMs}ms` : '—';
+        const shortId = ev.id.slice(0, 8);
         return `
-          <tr class="cursor-pointer transition hover:bg-surface-850/80" onclick="openInspector('${escapeHtml(ev.id)}')">
-            <td class="mono whitespace-nowrap px-4 py-3 text-xs text-zinc-400">${escapeHtml(formatTime(ev.createdAt))}</td>
-            <td class="px-4 py-3">
-              <div class="text-xs font-medium text-zinc-200">${escapeHtml(ev.routeName)}</div>
-              <div class="mono text-[11px] text-zinc-500">${escapeHtml(ev.routeKey)}</div>
+          <tr class="cursor-pointer hover:bg-[#17171a] transition" onclick="openInspector('${esc(ev.id)}')">
+            <td class="whitespace-nowrap px-4 py-2.5">${statusDot(ev.status)} ${sigTag(ev.signatureValid, ev.signatureProvider)}</td>
+            <td class="px-4 py-2.5">
+              <div class="font-medium text-[#ededef]">${esc(ev.routeName)}</div>
             </td>
-            <td class="px-4 py-3">${statusBadge(ev.status)}${signatureBadge(ev.signatureValid, ev.signatureProvider)}</td>
-            <td class="px-4 py-3">${httpStatusBadge(ev.lastHttpStatus)}</td>
-            <td class="mono px-4 py-3 text-xs text-zinc-300">${ev.attemptCount}/${ev.maxRetries}</td>
-            <td class="mono px-4 py-3 text-xs text-zinc-400">${escapeHtml(latency)}</td>
-            <td class="px-4 py-3 text-right">
-              <button type="button"
-                onclick="event.stopPropagation(); replayEvent('${escapeHtml(ev.id)}', this)"
-                class="rounded-md border border-zinc-700 bg-surface-800 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-indigo-500/60 hover:bg-indigo-600/20 hover:text-indigo-200 disabled:opacity-50">
+            <td class="hide-sm px-4 py-2.5">
+              <span class="mono text-[11.5px] text-[#6b6b76]" title="${esc(ev.id)}">${esc(shortId)}</span>
+            </td>
+            <td class="px-4 py-2.5">${httpLabel(ev.lastHttpStatus)}</td>
+            <td class="mono px-4 py-2.5 text-[12px] text-[#9a9aa4]">${ev.attemptCount}/${ev.maxRetries}</td>
+            <td class="mono px-4 py-2.5 text-right text-[12px] text-[#9a9aa4]">${esc(latency)}</td>
+            <td class="mono whitespace-nowrap px-4 py-2.5 text-right text-[11.5px] text-[#6b6b76]" title="${esc(new Date(ev.createdAt).toLocaleString())}">${esc(relativeTime(ev.createdAt))}</td>
+            <td class="px-4 py-2.5 text-right">
+              <button type="button" onclick="event.stopPropagation(); replayEvent('${esc(ev.id)}', this)"
+                class="rounded border hairline bg-[#141417] px-2 py-0.5 text-[11.5px] text-[#d4d4d8] hover:border-[#3f3f46] hover:bg-[#1f1f24] disabled:opacity-40 transition">
                 Replay
               </button>
             </td>
@@ -552,155 +689,138 @@
     }
 
     async function refreshAll() {
+      const icon = $('refresh-icon');
+      icon.classList.add('animate-spin');
       try {
         await Promise.all([loadStats(), loadRoutes(), loadEvents()]);
       } catch (err) {
-        console.error(err);
-        showToast(`Failed to reach API: ${err.message}`, 'error');
+        notice(err.message, true);
+      } finally {
+        setTimeout(() => icon.classList.remove('animate-spin'), 250);
       }
     }
 
     async function deleteRoute(id, name) {
-      if (!confirm(`Delete route "${name}" and all its recorded events?`)) return;
+      if (!confirm(`Delete route "${name}" and all recorded events?`)) return;
       try {
-        await apiFetch(`/api/routes/${id}`, { method: 'DELETE' });
-        showToast(`Deleted route "${name}"`, 'success');
+        await api(`/api/routes/${id}`, { method: 'DELETE' });
+        notice(`Deleted ${name}`);
         await refreshAll();
       } catch (err) {
-        showToast(err.message, 'error');
+        notice(err.message, true);
       }
     }
 
-    async function replayEvent(id, buttonEl) {
-      if (buttonEl) {
-        buttonEl.disabled = true;
-        buttonEl.textContent = 'Sending…';
-      }
+    async function replayEvent(id, btn) {
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
       try {
-        const attempt = await apiFetch(`/api/events/${id}/replay`, { method: 'POST' });
-        const statusMsg = attempt.httpStatus ? `HTTP ${attempt.httpStatus}` : (attempt.errorMessage || 'Failed');
-        showToast(`Replay finished: ${statusMsg} (${attempt.latencyMs}ms)`, attempt.httpStatus >= 200 && attempt.httpStatus < 300 ? 'success' : 'info');
+        const a = await api(`/api/events/${id}/replay`, { method: 'POST' });
+        const summary = a.httpStatus ? `HTTP ${a.httpStatus} · ${a.latencyMs}ms` : (a.errorMessage || 'Failed');
+        notice(`Replayed (${summary})`, !(a.httpStatus >= 200 && a.httpStatus < 300));
         await Promise.all([loadStats(), loadEvents()]);
-        if (state.selectedEventId === id) {
+        if (state.selectedEvent && state.selectedEvent.id === id) {
           await openInspector(id);
         }
       } catch (err) {
-        showToast(`Replay failed: ${err.message}`, 'error');
+        notice(err.message, true);
       } finally {
-        if (buttonEl) {
-          buttonEl.disabled = false;
-          buttonEl.textContent = 'Replay';
-        }
+        if (btn) { btn.disabled = false; btn.textContent = 'Replay'; }
       }
     }
 
     async function openInspector(id) {
-      state.selectedEventId = id;
       $('drawer-backdrop').classList.remove('hidden');
       $('inspector-drawer').classList.remove('translate-x-full');
-      $('drawer-event-id').textContent = id;
-      $('drawer-content').innerHTML = `<div class="py-10 text-center text-sm text-zinc-500">Loading event details…</div>`;
+      $('drawer-id').textContent = id;
+      $('drawer-body').innerHTML = `<div class="py-12 text-center text-[12px] text-[#6b6b76]">Loading…</div>`;
 
       try {
-        const ev = await apiFetch(`/api/events/${id}`);
-        $('drawer-status-badge').innerHTML = statusBadge(ev.status) + signatureBadge(ev.signatureValid, ev.signatureProvider);
+        const ev = await api(`/api/events/${id}`);
+        state.selectedEvent = ev;
+        $('drawer-status').innerHTML = statusDot(ev.status);
+        $('drawer-sig').innerHTML = sigTag(ev.signatureValid, ev.signatureProvider);
+        $('drawer-time').textContent = relativeTime(ev.createdAt);
+        $('drawer-attempts-count').textContent = (ev.attempts || []).length;
 
-        const formattedPayload = prettyJson(ev.rawPayload);
-        const headerEntries = Object.entries(ev.headers || {});
-        const attempts = ev.attempts || [];
+        $('drawer-meta').innerHTML = `
+          <div><span class="text-[#6b6b76]">Route</span><div class="mt-0.5 text-[#ededef]">${esc(ev.routeName)} <span class="mono text-[#6b6b76]">(${esc(ev.routeKey)})</span></div></div>
+          <div><span class="text-[#6b6b76]">Attempts</span><div class="mono mt-0.5 text-[#ededef]">${ev.attemptCount} / ${ev.maxRetries}</div></div>
+          <div class="col-span-2"><span class="text-[#6b6b76]">Target</span><div class="mono mt-0.5 truncate text-[#a1a1aa]" title="${esc(ev.targetUrl)}">${esc(ev.targetUrl)}</div></div>
+          ${ev.nextRetryAt ? `<div class="col-span-2"><span class="text-[#f5b942]">Next retry</span><div class="mono mt-0.5 text-[#f5b942]">${esc(new Date(ev.nextRetryAt).toLocaleString())}</div></div>` : ''}
+        `;
 
-        const headersHtml = headerEntries.length === 0
-          ? `<p class="text-xs text-zinc-500">No headers captured.</p>`
-          : `<div class="overflow-hidden rounded-lg border border-zinc-800">
-               <table class="w-full text-left text-xs">
-                 <tbody class="divide-y divide-zinc-800/70">
-                   ${headerEntries.map(([k, v]) => `
+        renderDrawerTab();
+      } catch (err) {
+        $('drawer-body').innerHTML = `<div class="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-[12px] text-rose-300">${esc(err.message)}</div>`;
+      }
+    }
+
+    function renderDrawerTab() {
+      const ev = state.selectedEvent;
+      if (!ev) return;
+
+      document.querySelectorAll('.drawer-tab').forEach(btn => {
+        const active = btn.dataset.dtab === state.drawerTab;
+        btn.className = active
+          ? 'drawer-tab border-b-2 border-white py-2.5 font-medium text-white'
+          : 'drawer-tab border-b-2 border-transparent py-2.5 font-medium text-[#6b6b76] hover:text-[#d4d4d8]';
+      });
+
+      const body = $('drawer-body');
+      if (state.drawerTab === 'payload') {
+        body.innerHTML = `
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-medium uppercase tracking-wider text-[#6b6b76]">Raw payload</span>
+            <button type="button" onclick="copyBtnText(state.selectedEvent?.rawPayload || '', this)"
+              class="rounded border hairline px-2 py-0.5 text-[11px] text-[#9a9aa4] hover:text-white transition">Copy</button>
+          </div>
+          <pre class="mono overflow-x-auto rounded-md border hairline bg-[#0b0b0c] p-4 text-[12px] leading-[1.6]">${formatJsonHtml(ev.rawPayload)}</pre>
+        `;
+      } else if (state.drawerTab === 'headers') {
+        const entries = Object.entries(ev.headers || {});
+        body.innerHTML = entries.length
+          ? `<div class="overflow-hidden rounded-md border hairline">
+               <table class="w-full text-left text-[12px]">
+                 <tbody class="divide-y divide-[#1c1c21]">
+                   ${entries.map(([k, v]) => `
                      <tr>
-                       <td class="mono w-1/3 bg-surface-850/70 px-3 py-2 font-medium text-indigo-300 break-all">${escapeHtml(k)}</td>
-                       <td class="mono px-3 py-2 text-zinc-300 break-all">${escapeHtml(v)}</td>
-                     </tr>
-                   `).join('')}
+                       <td class="mono w-[38%] bg-[#0e0e10] px-3 py-2 align-top text-[#a5b4fc] break-all">${esc(k)}</td>
+                       <td class="mono px-3 py-2 text-[#d4d4d8] break-all">${esc(v)}</td>
+                     </tr>`).join('')}
                  </tbody>
                </table>
-             </div>`;
-
-        const attemptsHtml = attempts.length === 0
-          ? `<p class="text-xs text-zinc-500">No delivery attempts recorded yet.</p>`
-          : `<div class="space-y-3">
-               ${attempts.map((a, idx) => {
-                 const num = attempts.length - idx;
-                 const ok = a.httpStatus >= 200 && a.httpStatus < 300;
-                 return `
-                   <div class="rounded-lg border ${ok ? 'border-emerald-500/20 bg-emerald-500/5' : 'border-rose-500/20 bg-rose-500/5'} p-3.5">
-                     <div class="flex flex-wrap items-center justify-between gap-2">
-                       <div class="flex items-center gap-2.5">
-                         <span class="mono text-xs font-semibold text-zinc-300">Attempt #${num}</span>
-                         ${httpStatusBadge(a.httpStatus)}
-                         <span class="mono text-[11px] text-zinc-400">${a.latencyMs} ms</span>
-                       </div>
-                       <span class="mono text-[11px] text-zinc-500">${escapeHtml(formatTime(a.attemptedAt))}</span>
+             </div>`
+          : `<p class="text-[12px] text-[#6b6b76]">No headers recorded.</p>`;
+      } else {
+        const attempts = ev.attempts || [];
+        body.innerHTML = attempts.length
+          ? `<div class="space-y-3">
+               ${attempts.map((a, idx) => `
+                 <div class="rounded-md border hairline bg-[#0e0e10] p-3.5">
+                   <div class="flex items-center justify-between gap-2">
+                     <div class="flex items-center gap-2.5">
+                       <span class="mono text-[11.5px] text-[#9a9aa4]">#${attempts.length - idx}</span>
+                       ${httpLabel(a.httpStatus)}
+                       <span class="mono text-[11.5px] text-[#6b6b76]">${a.latencyMs}ms</span>
                      </div>
-                     ${a.errorMessage ? `<div class="mono mt-2 rounded bg-rose-950/60 px-2.5 py-1.5 text-[11px] text-rose-300">${escapeHtml(a.errorMessage)}</div>` : ''}
-                     ${a.responseBody ? `<pre class="mono mt-2 max-h-40 overflow-auto rounded bg-surface-950 p-2.5 text-[11px] text-zinc-300">${escapeHtml(prettyJson(a.responseBody))}</pre>` : ''}
+                     <span class="mono text-[11px] text-[#6b6b76]">${esc(new Date(a.attemptedAt).toLocaleString())}</span>
                    </div>
-                 `;
-               }).join('')}
-             </div>`;
-
-        $('drawer-content').innerHTML = `
-          <div class="grid grid-cols-2 gap-3 rounded-lg border border-zinc-800 bg-surface-850/50 p-3.5 text-xs">
-            <div>
-              <div class="text-zinc-500">Route</div>
-              <div class="mt-0.5 font-medium text-white">${escapeHtml(ev.routeName)} <span class="mono text-zinc-400">(${escapeHtml(ev.routeKey)})</span></div>
-            </div>
-            <div>
-              <div class="text-zinc-500">Attempts</div>
-              <div class="mono mt-0.5 font-medium text-white">${ev.attemptCount} / ${ev.maxRetries}</div>
-            </div>
-            <div class="col-span-2">
-              <div class="text-zinc-500">Target URL</div>
-              <div class="mono mt-0.5 break-all text-zinc-300">${escapeHtml(ev.targetUrl)}</div>
-            </div>
-            ${ev.nextRetryAt ? `
-            <div class="col-span-2">
-              <div class="text-amber-400/80">Next Retry At</div>
-              <div class="mono mt-0.5 text-amber-300">${escapeHtml(new Date(ev.nextRetryAt).toLocaleString())}</div>
-            </div>` : ''}
-          </div>
-
-          <div>
-            <div class="mb-2 flex items-center justify-between">
-              <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Payload</h4>
-              <button type="button" onclick="copyText(window.__lastPayload || '', 'Payload copied!')"
-                class="text-[11px] font-medium text-indigo-400 hover:text-indigo-300">Copy JSON</button>
-            </div>
-            <pre class="mono max-h-72 overflow-auto rounded-lg border border-zinc-800 bg-surface-950 p-3.5 text-xs leading-relaxed text-zinc-200">${escapeHtml(formattedPayload)}</pre>
-          </div>
-
-          <div>
-            <h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Headers</h4>
-            ${headersHtml}
-          </div>
-
-          <div>
-            <h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Delivery Attempts (${attempts.length})</h4>
-            ${attemptsHtml}
-          </div>
-        `;
-        window.__lastPayload = formattedPayload;
-      } catch (err) {
-        $('drawer-content').innerHTML = `<div class="rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">${escapeHtml(err.message)}</div>`;
+                   ${a.errorMessage ? `<div class="mono mt-2 rounded bg-rose-500/10 px-2.5 py-1.5 text-[11.5px] text-rose-300">${esc(a.errorMessage)}</div>` : ''}
+                   ${a.responseBody ? `<pre class="mono mt-2 max-h-44 overflow-auto rounded border hairline bg-[#0b0b0c] p-2.5 text-[11.5px] leading-relaxed">${formatJsonHtml(a.responseBody)}</pre>` : ''}
+                 </div>`).join('')}
+             </div>`
+          : `<p class="text-[12px] text-[#6b6b76]">No delivery attempts yet.</p>`;
       }
     }
 
     function closeInspector() {
-      state.selectedEventId = null;
+      state.selectedEvent = null;
       $('drawer-backdrop').classList.add('hidden');
       $('inspector-drawer').classList.add('translate-x-full');
     }
 
-    function openModal() {
-      $('route-form-error').classList.add('hidden');
+    function openRouteModal() {
+      $('route-error').classList.add('hidden');
       $('route-form').reset();
       $('route-max-retries').value = '5';
       $('route-modal').classList.remove('hidden');
@@ -708,7 +828,7 @@
       $('route-name').focus();
     }
 
-    function closeModal() {
+    function closeRouteModal() {
       $('route-modal').classList.add('hidden');
       $('route-modal').classList.remove('flex');
     }
@@ -725,103 +845,123 @@
       $('api-key-modal').classList.remove('flex');
     }
 
-    function startAutoRefresh() {
-      if (state.refreshTimer) clearInterval(state.refreshTimer);
-      state.refreshTimer = setInterval(() => {
-        if (state.autoRefresh) {
-          loadStats().catch(() => {});
-          loadEvents().catch(() => {});
-        }
-      }, 5000);
-    }
+    // Bindings
+    $('btn-new-route').addEventListener('click', openRouteModal);
+    $('route-modal-close').addEventListener('click', closeRouteModal);
+    $('route-modal-cancel').addEventListener('click', closeRouteModal);
 
-    // Event listeners
-    $('btn-new-route').addEventListener('click', openModal);
     $('btn-api-key').addEventListener('click', openApiKeyModal);
-    $('api-key-close-btn').addEventListener('click', closeApiKeyModal);
-    $('api-key-cancel-btn').addEventListener('click', closeApiKeyModal);
-    $('api-key-clear-btn').addEventListener('click', () => {
+    $('api-key-close').addEventListener('click', closeApiKeyModal);
+    $('api-key-cancel').addEventListener('click', closeApiKeyModal);
+    $('api-key-clear').addEventListener('click', () => {
       localStorage.removeItem('hookpulse_api_key');
       $('api-key-input').value = '';
-      showToast('API key cleared', 'info');
+      notice('API key cleared');
     });
     $('api-key-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const val = $('api-key-input').value.trim();
-      if (val) {
-        localStorage.setItem('hookpulse_api_key', val);
-      } else {
-        localStorage.removeItem('hookpulse_api_key');
-      }
+      if (val) localStorage.setItem('hookpulse_api_key', val);
+      else localStorage.removeItem('hookpulse_api_key');
       closeApiKeyModal();
       await refreshAll();
     });
-    $('modal-close-btn').addEventListener('click', closeModal);
-    $('modal-cancel-btn').addEventListener('click', closeModal);
+
     $('drawer-close-btn').addEventListener('click', closeInspector);
     $('drawer-backdrop').addEventListener('click', closeInspector);
+    $('drawer-copy-id').addEventListener('click', () => {
+      if (state.selectedEvent) copyBtnText(state.selectedEvent.id, $('drawer-copy-id'));
+    });
     $('drawer-replay-btn').addEventListener('click', () => {
-      if (state.selectedEventId) replayEvent(state.selectedEventId, $('drawer-replay-btn'));
+      if (state.selectedEvent) replayEvent(state.selectedEvent.id, $('drawer-replay-btn'));
     });
 
-    $('btn-refresh-now').addEventListener('click', refreshAll);
+    document.querySelectorAll('.drawer-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.drawerTab = btn.dataset.dtab;
+        renderDrawerTab();
+      });
+    });
 
-    $('btn-auto-refresh').addEventListener('click', () => {
-      state.autoRefresh = !state.autoRefresh;
-      $('refresh-dot').className = state.autoRefresh
-        ? 'h-2 w-2 rounded-full bg-emerald-400 animate-pulse'
-        : 'h-2 w-2 rounded-full bg-zinc-500';
-      $('refresh-label').textContent = state.autoRefresh ? 'Live 5s' : 'Paused';
+    document.querySelectorAll('.status-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.statusFilter = btn.dataset.status;
+        state.page = 0;
+        document.querySelectorAll('.status-tab').forEach(b => {
+          b.className = b === btn
+            ? 'status-tab rounded-md bg-[#1a1a1f] px-2.5 py-1 text-[12px] font-medium text-white transition'
+            : 'status-tab rounded-md px-2.5 py-1 text-[12px] font-medium text-[#9a9aa4] hover:text-white transition';
+        });
+        loadEvents();
+      });
+    });
+
+    $('search-input').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderEventsTable();
     });
 
     $('filter-route').addEventListener('change', () => { state.page = 0; loadEvents(); });
-    $('filter-status').addEventListener('change', () => { state.page = 0; loadEvents(); });
-    $('btn-prev-page').addEventListener('click', () => { if (state.page > 0) { state.page--; loadEvents(); } });
-    $('btn-next-page').addEventListener('click', () => { if (state.page < state.totalPages - 1) { state.page++; loadEvents(); } });
+    $('btn-refresh').addEventListener('click', refreshAll);
+    $('btn-prev').addEventListener('click', () => { if (state.page > 0) { state.page--; loadEvents(); } });
+    $('btn-next').addEventListener('click', () => { if (state.page < state.totalPages - 1) { state.page++; loadEvents(); } });
+
+    $('btn-live').addEventListener('click', () => {
+      state.live = !state.live;
+      $('live-dot').className = state.live ? 'h-1.5 w-1.5 rounded-full bg-emerald-400' : 'h-1.5 w-1.5 rounded-full bg-zinc-500';
+      $('live-label').textContent = state.live ? 'Live' : 'Paused';
+    });
 
     $('route-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const errBox = $('route-form-error');
-      const submitBtn = $('route-submit-btn');
+      const errBox = $('route-error');
+      const btn = $('route-submit-btn');
       errBox.classList.add('hidden');
-      submitBtn.disabled = true;
-
-      const payload = {
-        name: $('route-name').value.trim(),
-        routeKey: $('route-key').value.trim() || null,
-        targetUrl: $('route-target').value.trim(),
-        maxRetries: parseInt($('route-max-retries').value, 10),
-        signingSecret: $('route-secret').value.trim() || null
-      };
-
+      btn.disabled = true;
       try {
-        const created = await apiFetch('/api/routes', {
+        const created = await api('/api/routes', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            name: $('route-name').value.trim(),
+            routeKey: $('route-key').value.trim() || null,
+            targetUrl: $('route-target').value.trim(),
+            maxRetries: parseInt($('route-max-retries').value, 10),
+            signingSecret: $('route-secret').value.trim() || null
+          })
         });
-        closeModal();
-        showToast(`Created route "${created.name}"`, 'success');
+        closeRouteModal();
+        notice(`Created route "${created.name}"`);
         await loadRoutes();
       } catch (err) {
         errBox.textContent = err.message;
         errBox.classList.remove('hidden');
       } finally {
-        submitBtn.disabled = false;
+        btn.disabled = false;
       }
     });
 
     document.addEventListener('keydown', (e) => {
+      const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
       if (e.key === 'Escape') {
         closeInspector();
-        closeModal();
+        closeRouteModal();
         closeApiKeyModal();
+        return;
       }
+      if (inField) return;
+      if (e.key === '/') { e.preventDefault(); $('search-input').focus(); }
+      else if (e.key === 'r' || e.key === 'R') { refreshAll(); }
+      else if (e.key === 'n' || e.key === 'N') { openRouteModal(); }
     });
 
-    // Boot
     refreshAll();
-    startAutoRefresh();
+    state.timer = setInterval(() => {
+      if (state.live) {
+        loadStats().catch(() => {});
+        loadEvents().catch(() => {});
+      }
+    }, 5000);
   </script>
 </body>
 </html>
