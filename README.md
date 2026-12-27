@@ -2,7 +2,9 @@
 
 A lightweight, self-hosted **Webhook Inspector & Auto-Retry Proxy** built with **Java 21**, **Spring Boot 3.4**, **PostgreSQL**, and **OkHttp**.
 
-HookPulse accepts incoming webhooks immediately with `200 OK` (so providers like Stripe, Razorpay, or Wise don't time out), persists the raw payload and headers, forwards them asynchronously to your target URL, retries failures with exponential backoff, and gives you a dark-mode dashboard to inspect payloads and replay deliveries in one click.
+HookPulse accepts incoming webhooks immediately with `200 OK` (so providers like Stripe, Razorpay, or Wise don't time out), persists the raw payload and headers, forwards them asynchronously to your target URL, retries failures with exponential backoff, and gives you a clean light/dark dashboard to inspect payloads and replay deliveries in one click.
+
+![HookPulse Dashboard](docs/dashboard.png)
 
 ---
 
@@ -14,7 +16,7 @@ HookPulse accepts incoming webhooks immediately with `200 OK` (so providers like
 - **Exponential backoff retries:** Automatically schedules failed deliveries (`30s -> 2m -> 10m -> 30m -> 1h`) and moves exhausted events to `DEAD_LETTER`.
 - **Multi-instance safe polling:** `RetryScheduler` claims due events atomically with PostgreSQL `FOR UPDATE SKIP LOCKED`, marks them `PENDING`, and dispatches after commit so multiple replicas never double-send.
 - **1-click replay:** Re-send any webhook immediately via the dashboard or `POST /api/events/{id}/replay`.
-- **Dark-mode dashboard:** Live 5s auto-refresh, KPI summary, route/status filters, copyable ingest URLs, JSON inspector drawer, and attempt timeline.
+- **Dashboard UI:** Clean light (default) and dark mode with live 5s auto-refresh, KPI strip, status tabs, search, copyable ingest URLs, tabbed JSON inspector drawer, and keyboard shortcuts (`/`, `R`, `N`, `T`).
 - **HMAC signature verification:** When a route has a `signingSecret`, HookPulse verifies incoming signatures using constant-time HMAC-SHA256 for **Stripe** (`Stripe-Signature`), **Razorpay** (`X-Razorpay-Signature`), **GitHub** (`X-Hub-Signature-256`), **Wise** (`X-Wise-Signature`), and generic headers (`X-Signature-SHA256` / `X-HookPulse-Signature`). Invalid signatures are saved with `SIG FAIL` (`DEAD_LETTER`) and rejected with `401 Unauthorized` without forwarding.
 - **SSRF guardrails:** Rejects routes and outbound deliveries targeting loopback, private RFC1918, link-local (`169.254.169.254`), CGNAT, or IPv6 unique-local addresses, and disables HTTP redirects (`HOOKPULSE_ALLOW_PRIVATE_TARGETS=false` by default).
 - **Optional API key auth:** Set `HOOKPULSE_API_KEY` to protect `/api/**` with `X-API-Key` or `Authorization: Bearer <key>` while keeping `/ingest/**` public for providers. The dashboard prompts for the key on `401` and saves it locally.
@@ -61,7 +63,7 @@ hookpulse-proxy/
 ├── SECURITY.md                   # Disclosure policy & hardening notes
 ├── CONTRIBUTING.md               # Contributor & dev workflow guide
 ├── frontend/
-│   └── index.html                # Single-page dark-mode dashboard
+│   └── index.html                # Single-page light/dark dashboard
 └── backend/
     ├── pom.xml                   # Maven config (Java 21, Spring Boot 3.4.5)
     ├── mvnw / mvnw.cmd           # Maven Wrapper
